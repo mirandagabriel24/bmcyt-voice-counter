@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0a0e14">
 <title>BMCyt Counter</title>
+<meta name="claude:search" content="Contador de células bucales para el ensayo de micronúcleos (BMCyt) según el protocolo HUMNxl. Se registran nueve tipos celulares con botones grandes, atajos de teclado y dictado, con una meta configurable repartida en una o varias laminillas. Genera un informe con frecuencias por 1000 células, datos de la sesión y tiempos, y exporta o importa la sesión en CSV o Excel. Herramienta de laboratorio tipo contador de células o tally counter, en español e inglés.">
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* ── TOKENS ── */
@@ -1075,7 +1076,7 @@ const UI = {
     notifReset:'Conteo reiniciado', notifExport:'Reporte exportado ✓',
     notifMnNoCells:'Primero registra una célula con micronúcleo',
     confirmNewSession:'Ya hay una sesión guardada ({info}).\nSi comienzas un nuevo conteo se borrará.\n\nSi la necesitas, cancela y expórtala primero. ¿Descartarla y continuar?',
-    rMNCells:'Células MN', rMNTotal:'MN totales',
+    rMNCells:'Células MN', rMNTotal:'MN totales', discardYes:'Descartar y continuar',
     blind:'Código ciego', observer:'Observador', stain:'Tinción', notes:'Notas',
     goal:'Meta (células)', slides:'Laminillas', optional:'Opcional', initials:'Iniciales',
     blindHint:'Con código ciego el ID es opcional, y al contar solo se muestra el código.',
@@ -1128,7 +1129,7 @@ const UI = {
     notifReset:'Count reset', notifExport:'Report exported ✓',
     notifMnNoCells:'Record a micronucleated cell first',
     confirmNewSession:'There is a saved session ({info}).\nStarting a new count will delete it.\n\nIf you need it, cancel and export it first. Discard it and continue?',
-    rMNCells:'MN cells', rMNTotal:'Total MN',
+    rMNCells:'MN cells', rMNTotal:'Total MN', discardYes:'Discard and continue',
     blind:'Blind code', observer:'Observer', stain:'Stain', notes:'Notes',
     goal:'Goal (cells)', slides:'Slides', optional:'Optional', initials:'Initials',
     blindHint:'With a blind code the ID is optional, and only the code is shown while counting.',
@@ -1448,14 +1449,14 @@ function renderResumeBanner(saved) {
   }
 }
 
-function startNewSession() {
+async function startNewSession() {
   const f = readForm();
   if (!validateForm(f)) return;
   const saved = loadSaved();
   if (saved && getCountFromSaved(saved) > 0) {
     const s = saved.state;
     const info = `${displayName(s)} · ${getCountFromSaved(saved)}/${parseInt(s.goal) || GOAL}`;
-    if (!confirm(UI[lang].confirmNewSession.replace('{info}', info))) return;
+    if (!(await askConfirm(UI[lang].confirmNewSession.replace('{info}', info), UI[lang].discardYes))) return;
   }
   clearSaved();
   state = newState(f);
@@ -1508,8 +1509,8 @@ function applyEditParticipant() {
   launchCounter();
 }
 
-function confirmFullReset() {
-  if (confirm(UI[lang].confirmReset)) {
+async function confirmFullReset() {
+  if (await askConfirm(UI[lang].confirmReset)) {
     clearSaved();
     state = newState(loadPrefs());   // conserva observador, tinción y meta habituales
     fillForm(state);
@@ -1760,8 +1761,8 @@ function undoLast() {
   showToast(UI[lang].notifUndo + label + slideTxt);
 }
 
-function confirmReset() {
-  if (confirm(UI[lang].confirmReset)) {
+async function confirmReset() {
+  if (await askConfirm(UI[lang].confirmReset)) {
     state = newState(state);   // borra conteos y tiempos; conserva participante, meta y laminillas
     renderCounter();
     updateProgress();
@@ -2111,11 +2112,7 @@ function exportCSV() {
 
   const ds = now.toISOString().replace(/[:.]/g,'-').slice(0,16);
   const pid = displayName().replace(/[^a-zA-Z0-9_-]/g,'_');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}));
-  a.download = `BMCyt_${pid}_${ds}.csv`;
-  a.click();
-  showToast(UI[lang].notifExport, 'success');
+  saveFile(`BMCyt_${pid}_${ds}.csv`, '\uFEFF' + csv);
 }
 
 // ═══════════════════════════════════════
@@ -2211,8 +2208,8 @@ function exportXLSX() {
   XLSX.utils.book_append_sheet(wb, ws, 'BMCyt');
   const ds  = now.toISOString().replace(/[:.]/g,'-').slice(0,16);
   const pid = displayName().replace(/[^a-zA-Z0-9_-]/g,'_');
-  XLSX.writeFile(wb, `BMCyt_${pid}_${ds}.xlsx`);
-  showToast(UI[lang].notifExport, 'success');
+  const buf = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+  saveFile(`BMCyt_${pid}_${ds}.xlsx`, new Blob([buf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
 }
 
 g('exportModal').addEventListener('click', e => { if(e.target===g('exportModal')) closeExportModal(); });
@@ -2440,5 +2437,44 @@ function init() {
 
 init();
 </script>
+<div id="askDlg" role="dialog" aria-modal="true" aria-labelledby="askMsg" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);align-items:center;justify-content:center;padding:16px">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px;max-width:380px;width:100%;color:var(--text);font-family:var(--sans)">
+    <p id="askMsg" style="font-size:16px;line-height:1.45;margin-bottom:18px;white-space:pre-line"></p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+      <button id="askNo" style="min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font:600 15px var(--sans);cursor:pointer"></button>
+      <button id="askYes" style="min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--red);color:#fff;font:600 15px var(--sans);cursor:pointer"></button>
+    </div>
+  </div>
+</div>
+<script>
+function askConfirm(msg, yesLabel){
+  return new Promise(res=>{
+    const d=document.getElementById('askDlg'),y=document.getElementById('askYes'),n=document.getElementById('askNo');
+    document.getElementById('askMsg').textContent=msg;
+    const es=(typeof lang==='undefined'||lang==='es');
+    y.textContent=yesLabel||(es?'Reiniciar':'Reset'); n.textContent=es?'Cancelar':'Cancel';
+    d.style.display='flex'; n.focus();
+    const done=v=>{d.style.display='none';y.onclick=n.onclick=d.onclick=null;document.removeEventListener('keydown',k,true);res(v);};
+    const k=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();done(false);}else if(e.key!=='Tab'&&e.key!=='Enter'){e.stopPropagation();}};
+    document.addEventListener('keydown',k,true);
+    y.onclick=()=>done(true); n.onclick=()=>done(false); d.onclick=e=>{if(e.target===d)done(false);};
+  });
+}
+let _dl=null; try{ window.claude?.use?.('downloads').then(x=>{_dl=x;}).catch(()=>{}); }catch(e){}
+async function saveFile(name,data){
+  const es=(typeof lang==='undefined'||lang==='es');
+  if(_dl){
+    try{ await _dl.save({filename:name,data}); showToast(UI[lang].notifExport,'success'); }
+    catch(e){ if(e&&e.code!=='declined') showToast(es?'No se pudo guardar el archivo aquí':'Could not save the file here'); }
+    return;
+  }
+  try{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:'text/csv;charset=utf-8;'}));
+    a.download=name; a.click(); showToast(UI[lang].notifExport,'success');
+  }catch(e){ showToast(es?'Descarga no disponible':'Download unavailable'); }
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#scSetup input,#scSetup textarea,#scSetup select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
