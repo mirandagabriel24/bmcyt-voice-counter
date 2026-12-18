@@ -75,6 +75,19 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);
 }
 .form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,255,.1);}
 .form-input::placeholder{color:var(--muted);}
+.form-input:disabled{opacity:.5;cursor:not-allowed;}
+select.form-input{appearance:none;-webkit-appearance:none;cursor:pointer;}
+.form-row{display:flex;gap:10px;}
+.form-row .form-group{flex:1;min-width:0;}
+.form-hint{font-size:11px;color:var(--muted);margin:-8px 0 16px;line-height:1.5;}
+
+/* selector de laminilla (barra superior) */
+.slide-bar{display:flex;gap:6px;padding:0 16px 10px;}
+.slide-chip{flex:1;font-family:var(--mono);font-size:11px;padding:6px 4px;border-radius:8px;
+  border:1px solid var(--border);background:var(--surface2);color:var(--muted);cursor:pointer;
+  text-align:center;white-space:nowrap;}
+.slide-chip.done{color:var(--green);border-color:rgba(16,185,129,.4);}
+.slide-chip.active{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,.1);font-weight:700;}
 
 .setup-actions{display:flex;flex-direction:column;gap:10px;margin-top:20px;}
 .btn-start{
@@ -469,8 +482,20 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);
   text-transform:uppercase;letter-spacing:1px;color:var(--muted);
   border-bottom:1px solid var(--border);}
 .report-table td{padding:8px 8px;border-bottom:1px solid var(--border);color:var(--text);}
-.report-table td:nth-child(3),.report-table td:nth-child(4),.report-table td:nth-child(5){
-  font-family:var(--mono);font-weight:700;font-size:13px;}
+.report-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:16px;}
+.report-table-wrap .report-table{margin-bottom:0;}
+.slide-split{font-size:10px;font-weight:400;color:var(--muted);margin-top:2px;line-height:1.4;}
+.report-table td.num{font-family:var(--mono);font-weight:700;font-size:13px;}
+.report-note{font-size:12px;color:var(--muted);line-height:1.6;background:var(--surface2);
+  border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:16px;}
+.report-note strong{color:var(--text);}
+.report-section-title{font-family:var(--mono);font-size:11px;color:var(--muted);text-transform:uppercase;
+  letter-spacing:1px;margin:4px 0 8px;}
+.report-meta{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;
+  background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:6px;}
+.report-meta dt{color:var(--muted);}
+.report-meta dd{color:var(--text);word-break:break-word;}
+.report-meta-note{font-size:11px;color:var(--muted);margin-bottom:16px;}
 .report-table tr:last-child td{border-bottom:none;}
 .cat-badge{
   display:inline-block;font-size:8px;padding:2px 6px;border-radius:99px;
@@ -687,10 +712,58 @@ input:focus-visible {
         placeholder="P001" autocomplete="off" autocorrect="off"
         autocapitalize="characters" spellcheck="false">
     </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="inpSample" id="lbl-sample">N° de Muestra</label>
+        <input type="text" id="inpSample" class="form-input"
+          placeholder="1" autocomplete="off" autocorrect="off" spellcheck="false">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="inpBlind" id="lbl-blind">Código ciego</label>
+        <input type="text" id="inpBlind" class="form-input"
+          placeholder="Opcional" autocomplete="off" autocorrect="off"
+          autocapitalize="characters" spellcheck="false">
+      </div>
+    </div>
+    <p class="form-hint" id="blindHint"></p>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="inpGoal" id="lbl-goal">Meta (células)</label>
+        <input type="number" id="inpGoal" class="form-input" value="2000"
+          min="100" max="10000" step="100" inputmode="numeric">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="inpSlides" id="lbl-slides">Laminillas</label>
+        <select id="inpSlides" class="form-input">
+          <option value="1">1</option><option value="2">2</option>
+          <option value="3">3</option><option value="4">4</option>
+        </select>
+      </div>
+    </div>
+    <p class="form-hint" id="goalHint"></p>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="inpObserver" id="lbl-observer">Observador</label>
+        <input type="text" id="inpObserver" class="form-input"
+          placeholder="Iniciales" autocomplete="off" autocorrect="off" spellcheck="false">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="inpStain" id="lbl-stain">Tinción</label>
+        <input type="text" id="inpStain" class="form-input" list="stainList"
+          placeholder="Feulgen" autocomplete="off" autocorrect="off" spellcheck="false">
+        <datalist id="stainList">
+          <option value="Feulgen / Fast Green"></option>
+          <option value="Giemsa"></option>
+          <option value="Naranja de acridina"></option>
+          <option value="Papanicolaou"></option>
+          <option value="DAPI"></option>
+        </datalist>
+      </div>
+    </div>
     <div class="form-group">
-      <label class="form-label" for="inpSample" id="lbl-sample">N° de Muestra</label>
-      <input type="text" id="inpSample" class="form-input"
-        placeholder="1" autocomplete="off" autocorrect="off" spellcheck="false">
+      <label class="form-label" for="inpNotes" id="lbl-notes">Notas</label>
+      <input type="text" id="inpNotes" class="form-input"
+        placeholder="Opcional" autocomplete="off" spellcheck="true">
     </div>
 
     <div class="setup-actions" id="setupActions">
@@ -728,13 +801,9 @@ input:focus-visible {
       </div>
       <div class="progress-wrap">
         <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-        <div class="milestones">
-          <div class="ms" id="ms500">500</div>
-          <div class="ms" id="ms1000">1000 ★</div>
-          <div class="ms" id="ms1500">1500</div>
-          <div class="ms" id="ms2000">2000 ✓</div>
-        </div>
+        <div class="milestones" id="milestones"></div>
       </div>
+      <div class="slide-bar" id="slideBar" style="display:none" role="group" aria-label="Laminilla"></div>
     </div>
   </div>
 
@@ -792,16 +861,16 @@ input:focus-visible {
       <button class="report-close-btn" onclick="closeReport()" id="lbl-reportClose">Cerrar</button>
     </div>
     <div class="report-stats" id="reportStats"></div>
+    <p class="report-note" id="reportNote"></p>
+    <div class="report-table-wrap">
     <table class="report-table">
-      <thead><tr>
-        <th scope="col" id="th-cat">Categoría</th>
-        <th scope="col" id="th-type">Tipo</th>
-        <th scope="col" id="th-count">N</th>
-        <th scope="col">%</th>
-        <th scope="col" id="th-per">/1000</th>
-      </tr></thead>
+      <thead id="reportHead"></thead>
       <tbody id="reportBody"></tbody>
     </table>
+    </div>
+    <div class="report-section-title" id="reportMetaTitle">Datos de la sesión</div>
+    <dl class="report-meta" id="reportMeta"></dl>
+    <p class="report-meta-note" id="reportMetaNote"></p>
     <div class="report-footer" id="reportFooter"></div>
     <button class="report-export-btn" onclick="openExportModal()">⬇️ <span id="lbl-exportBtn">Exportar reporte</span></button>
   </div>
@@ -944,12 +1013,13 @@ const CELL_DEFS = [
 
 // sections: [label, cols, keys, optional flags]
 const SECTIONS = [
+  // Columna izquierda = mano izquierda (SPACE A S D F); derecha = J K L Ñ
   {twoPanes:true,
-   left:  {lbl:{es:'Genotoxicidad',en:'Genotoxicity'}, color:'#f59e0b', keys:['basal','micronucleo','nbud','binucleada']},
-   right: {stack:[
-     {lbl:{es:'Células Normales',en:'Normal Cells'}, color:'#10b981', keys:['diferenciada']},
-     {lbl:{es:'Citotoxicidad',en:'Cytotoxicity'}, color:'#ef4444',    keys:['cromatina','cariorrexis','picnosis','cariolisis']}
-   ]}},
+   left: {stack:[
+     {lbl:{es:'Células Normales',en:'Normal Cells'}, color:'#10b981', keys:['diferenciada','basal']},
+     {lbl:{es:'Genotoxicidad',en:'Genotoxicity'},    color:'#f59e0b', keys:['micronucleo','nbud','binucleada']}
+   ]},
+   right: {lbl:{es:'Citotoxicidad',en:'Cytotoxicity'}, color:'#ef4444', keys:['cromatina','cariorrexis','picnosis','cariolisis']}},
 ];
 
 const CMD_ES=[
@@ -999,14 +1069,30 @@ const UI = {
     exportDescXLSX:'Hoja de cálculo con formato',
     exportCancel:'Cancelar',
     doneTitle:'¡META ALCANZADA!',
-    doneSub:'Has contado 2000 células.<br>Guarda tu sesión para registrar los resultados.',
+    doneSub:'Has contado {goal} células.<br>Guarda tu sesión para registrar los resultados.',
     doneExport:'Exportar reporte', doneReport:'Ver reporte completo', doneContinue:'Seguir contando',
     notifUndo:'↩ Deshecho: ', notifNoUndo:'Sin acciones para deshacer',
     notifReset:'Conteo reiniciado', notifExport:'Reporte exportado ✓',
     notifMnNoCells:'Primero registra una célula con micronúcleo',
     confirmNewSession:'Ya hay una sesión guardada ({info}).\nSi comienzas un nuevo conteo se borrará.\n\nSi la necesitas, cancela y expórtala primero. ¿Descartarla y continuar?',
     rMNCells:'Células MN', rMNTotal:'MN totales',
-    notifGoal:'¡Meta de 2000 alcanzada!',
+    blind:'Código ciego', observer:'Observador', stain:'Tinción', notes:'Notas',
+    goal:'Meta (células)', slides:'Laminillas', optional:'Opcional', initials:'Iniciales',
+    blindHint:'Con código ciego el ID es opcional, y al contar solo se muestra el código.',
+    goalHintOne:'Todas las células se cuentan en una sola laminilla.',
+    goalHintSlides:'{n} laminillas × {per} células cada una. Al completar una se pasa a la siguiente.',
+    goalHintBad:'La meta debe dividirse exactamente entre {n} laminillas.',
+    goalLocked:'No se puede cambiar porque ya hay conteos.',
+    errNoId:'Ingresa el ID del participante o un código ciego',
+    errGoal:'La meta debe estar entre 100 y 10000 células',
+    errGoalSlides:'La meta debe dividirse exactamente entre las laminillas',
+    notifSlide:'Contando en {s}', notifSlideDone:'{s} completa ✓ · ahora en {n}',
+    notifSlideFull:'{s} ya está completa', notifNotOnSlide:'No hay de este tipo en {s}',
+    slidesShort:'laminillas', progress:'Avance', sessionData:'Datos de la sesión',
+    tStart:'Inicio (1.ª célula)', tEnd:'Última célula', tTotal:'Duración', tActive:'Tiempo activo *',
+    activeNote:'* Tiempo contando, sin pausas de más de 5 min.',
+    denomNote:'<strong>Cómo se calcula:</strong> MNCF, MNF y la frecuencia de NBUD son por cada 1000 células diferenciadas + MN + NBUD + binucleadas (n = {base}). No incluyen basales ni células con muerte celular. En la tabla, % y /1000 son sobre el total contado (n = {total}).',
+    notifGoal:'¡Meta de {goal} alcanzada!',
     confirmReset:'¿Reiniciar el conteo? Esta acción no se puede deshacer.',
     editParticipant:'Editar participante',
     importSession:'Importar sesión (CSV / XLSX)',
@@ -1036,14 +1122,30 @@ const UI = {
     exportDescXLSX:'Formatted spreadsheet',
     exportCancel:'Cancel',
     doneTitle:'GOAL REACHED!',
-    doneSub:'You\'ve counted 2000 cells.<br>Save your session to record the results.',
+    doneSub:'You\'ve counted {goal} cells.<br>Save your session to record the results.',
     doneExport:'Export report', doneReport:'View full report', doneContinue:'Keep counting',
     notifUndo:'↩ Undone: ', notifNoUndo:'Nothing to undo',
     notifReset:'Count reset', notifExport:'Report exported ✓',
     notifMnNoCells:'Record a micronucleated cell first',
     confirmNewSession:'There is a saved session ({info}).\nStarting a new count will delete it.\n\nIf you need it, cancel and export it first. Discard it and continue?',
     rMNCells:'MN cells', rMNTotal:'Total MN',
-    notifGoal:'Goal of 2000 reached!',
+    blind:'Blind code', observer:'Observer', stain:'Stain', notes:'Notes',
+    goal:'Goal (cells)', slides:'Slides', optional:'Optional', initials:'Initials',
+    blindHint:'With a blind code the ID is optional, and only the code is shown while counting.',
+    goalHintOne:'All cells are counted on a single slide.',
+    goalHintSlides:'{n} slides × {per} cells each. When one is complete the next one starts.',
+    goalHintBad:'The goal must divide evenly across {n} slides.',
+    goalLocked:'Cannot be changed once counting has started.',
+    errNoId:'Enter a participant ID or a blind code',
+    errGoal:'Goal must be between 100 and 10000 cells',
+    errGoalSlides:'Goal must divide evenly across slides',
+    notifSlide:'Counting on {s}', notifSlideDone:'{s} complete ✓ · now on {n}',
+    notifSlideFull:'{s} is already complete', notifNotOnSlide:'None of this type on {s}',
+    slidesShort:'slides', progress:'Progress', sessionData:'Session data',
+    tStart:'Start (1st cell)', tEnd:'Last cell', tTotal:'Duration', tActive:'Active time *',
+    activeNote:'* Time spent counting, excluding pauses longer than 5 min.',
+    denomNote:'<strong>How it is calculated:</strong> MNCF, MNF and NBUD frequency are per 1000 differentiated + MN + NBUD + binucleated cells (n = {base}). Basal cells and cell-death categories are excluded. In the table, % and /1000 use the total counted (n = {total}).',
+    notifGoal:'Goal of {goal} reached!',
     confirmReset:'Reset the entire count? This cannot be undone.',
     editParticipant:'Edit participant',
     importSession:'Import session (CSV / XLSX)',
@@ -1058,17 +1160,56 @@ const CHIP_KEYS=['diferenciada','basal','micronucleo','nbud','binucleada','croma
 // STATE
 // ═══════════════════════════════════════
 let lang = 'es';
-let state = {
-  participantId: '',
-  sampleNumber: '',
-  startTime: null,
-  cells: {},
-  mnExtra: 0,   // additional MN beyond 1-per-cell (for multiplex cells)
-  history: [],
-  goalShown: false,
-  continueAfterGoal: false, // true tras pulsar "Seguir contando"
-};
-CELL_DEFS.forEach(d => state.cells[d.key] = 0);
+const MAX_SLIDES = 4;
+const IDLE_MS = 5 * 60 * 1000;  // pausas más largas no cuentan como tiempo activo
+
+function emptyCells() { const o = {}; CELL_DEFS.forEach(d => o[d.key] = 0); return o; }
+
+// Estado nuevo; copia los datos de sesión (no los conteos) de `meta`
+function newState(meta = {}) {
+  const slides = Math.min(MAX_SLIDES, Math.max(1, parseInt(meta.slides) || 1));
+  return {
+    participantId: meta.participantId || '',
+    sampleNumber:  meta.sampleNumber  || '',
+    blindCode:     meta.blindCode     || '',
+    observer:      meta.observer      || '',
+    stain:         meta.stain         || '',
+    notes:         meta.notes         || '',
+    goal:   parseInt(meta.goal) || GOAL,
+    slides, curSlide: 0,
+    cells: emptyCells(),                                     // totales
+    slideCells: Array.from({length: slides}, emptyCells),    // por laminilla
+    mnExtra: 0,                                              // MN adicionales (células con >1 MN)
+    slideMnExtra: Array(slides).fill(0),
+    startTime: null, lastCountTime: null, activeMs: 0,
+    history: [], goalShown: false, continueAfterGoal: false,
+  };
+}
+
+// Completa un estado guardado por versiones anteriores (sin laminillas ni metadatos)
+function normalizeState(saved) {
+  const st = Object.assign(newState(saved), saved);
+  st.slides = Math.min(MAX_SLIDES, Math.max(1, parseInt(saved.slides) || 1));
+  st.goal = parseInt(st.goal) || GOAL;
+  st.cells = Object.assign(emptyCells(), saved.cells || {});
+  if (!Array.isArray(saved.slideCells) || saved.slideCells.length !== st.slides) {
+    st.slideCells = Array.from({length: st.slides}, emptyCells);
+    st.slideCells[0] = Object.assign({}, st.cells);
+  } else {
+    st.slideCells = saved.slideCells.map(sc => Object.assign(emptyCells(), sc));
+  }
+  st.mnExtra = st.mnExtra || 0;
+  if (!Array.isArray(saved.slideMnExtra) || saved.slideMnExtra.length !== st.slides) {
+    st.slideMnExtra = Array(st.slides).fill(0);
+    st.slideMnExtra[0] = st.mnExtra;
+  }
+  if (!(st.curSlide >= 0 && st.curSlide < st.slides)) st.curSlide = 0;
+  if (!Array.isArray(st.history)) st.history = [];
+  st.activeMs = st.activeMs || 0;
+  return st;
+}
+
+let state = newState();
 
 // ═══════════════════════════════════════
 // STORAGE
@@ -1083,6 +1224,13 @@ function loadSaved() {
     return JSON.parse(raw);
   } catch(e){ return null; }
 }
+function savePrefs() {
+  try { localStorage.setItem('bmcyt_prefs', JSON.stringify({
+    observer: state.observer, stain: state.stain, goal: state.goal, slides: state.slides })); } catch(e){}
+}
+function loadPrefs() {
+  try { return JSON.parse(localStorage.getItem('bmcyt_prefs')) || {}; } catch(e){ return {}; }
+}
 function clearSaved() {
   try { localStorage.removeItem('bmcyt_v7'); } catch(e){}
 }
@@ -1094,6 +1242,70 @@ function g(id){ return document.getElementById(id); }
 function getTotal(){ return Object.values(state.cells).reduce((s,v)=>s+v,0); }
 function vibrate(ms){ try{ navigator.vibrate && navigator.vibrate(ms||25); }catch(e){} }
 function norm(s){ return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function getGoal()      { return state.goal || GOAL; }
+function nSlides()      { return state.slides || 1; }
+function slideGoal()    { return getGoal() / nSlides(); }
+function slideLbl(i)    { return 'L' + (i + 1); }
+function slideTotal(i)  { return Object.values(state.slideCells[i]).reduce((s,v)=>s+v,0); }
+function firstIncompleteSlide() {
+  for (let i = 0; i < nSlides(); i++) if (slideTotal(i) < slideGoal()) return i;
+  return -1;
+}
+// Lo que se muestra mientras se cuenta: el código ciego, si existe
+function displayName(st = state) { return st.blindCode || st.participantId || '—'; }
+
+// Denominador de MNCF / MNF / NBUD (protocolo actual: sin basales ni muerte celular)
+function freqBase() {
+  const c = state.cells;
+  return c.diferenciada + c.micronucleo + c.nbud + c.binucleada;
+}
+function metrics() {
+  const c = state.cells;
+  const total = getTotal(), base = freqBase();
+  const mnCells = c.micronucleo, mnExtra = state.mnExtra || 0, totalMN = mnCells + mnExtra;
+  const per1000 = n => base > 0 ? (n / base * 1000).toFixed(2) : 'N/A';
+  return {
+    total, base, mnCells, mnExtra, totalMN,
+    mncf: per1000(mnCells), mnf: per1000(totalMN), nF: per1000(c.nbud),
+    death: c.cromatina + c.cariorrexis + c.picnosis + c.cariolisis,
+    mnPerCell: mnCells > 0 ? (totalMN / mnCells).toFixed(2) : 'N/A',
+  };
+}
+
+// Tiempos: inicio = primera célula; activo = suma de intervalos < 5 min
+function markCountTime() {
+  const now = new Date();
+  if (!state.startTime) state.startTime = now.toISOString();
+  if (state.lastCountTime) {
+    const gap = now - Date.parse(state.lastCountTime);
+    if (gap > 0 && gap < IDLE_MS) state.activeMs = (state.activeMs || 0) + gap;
+  }
+  state.lastCountTime = now.toISOString();
+}
+function sessionTimes() {
+  const start = state.startTime ? Date.parse(state.startTime) : null;
+  const end   = state.lastCountTime ? Date.parse(state.lastCountTime) : null;
+  return { start, end, total: start && end ? end - start : 0, active: state.activeMs || 0 };
+}
+function fmtDuration(ms) {
+  if (!ms || ms < 0) return '—';
+  const m = Math.round(ms / 60000);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+}
+function fmtTime(t) { return t ? new Date(t).toLocaleString(lang === 'es' ? 'es-MX' : 'en-US') : '—'; }
+// Fecha local legible y fácil de volver a leer: 2026-12-18 09:41
+function fmtLocal(t) {
+  if (!t) return '';
+  const d = new Date(t), p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function parseLocal(s) {
+  const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  return m ? new Date(+m[1], m[2]-1, +m[3], +m[4], +m[5]).toISOString() : null;
+}
+function minutes(ms) { return ms ? Number((ms / 60000).toFixed(1)) : 0; }
 
 // ═══════════════════════════════════════
 // SCREEN MANAGEMENT
@@ -1123,10 +1335,74 @@ function setLang(l) {
 function renderSetupLabels() {
   const u = UI[lang];
   g('lbl-pid').innerHTML = u.pid + ' <span style="color:var(--red)">*</span>';
-  g('lbl-sample').textContent = u.sample;
+  g('lbl-sample').textContent   = u.sample;
+  g('lbl-blind').textContent    = u.blind;
+  g('lbl-goal').textContent     = u.goal;
+  g('lbl-slides').textContent   = u.slides;
+  g('lbl-observer').textContent = u.observer;
+  g('lbl-stain').textContent    = u.stain;
+  g('lbl-notes').textContent    = u.notes;
+  g('inpBlind').placeholder     = u.optional;
+  g('inpNotes').placeholder     = u.optional;
+  g('inpObserver').placeholder  = u.initials;
+  g('blindHint').textContent    = u.blindHint;
+  updateGoalHint();
   const saved = loadSaved();
   renderSetupActions(saved);
   if (saved) renderResumeBanner(saved);
+}
+
+function fillForm(st) {
+  g('inpParticipant').value = st.participantId || '';
+  g('inpSample').value      = st.sampleNumber  || '';
+  g('inpBlind').value       = st.blindCode     || '';
+  g('inpObserver').value    = st.observer      || '';
+  g('inpStain').value       = st.stain         || '';
+  g('inpNotes').value       = st.notes         || '';
+  g('inpGoal').value        = st.goal || GOAL;
+  g('inpSlides').value      = String(st.slides || 1);
+  updateGoalHint();
+}
+
+function readForm() {
+  const v = id => g(id).value.trim();
+  return {
+    participantId: v('inpParticipant'), sampleNumber: v('inpSample'), blindCode: v('inpBlind'),
+    observer: v('inpObserver'), stain: v('inpStain'), notes: v('inpNotes'),
+    goal: parseInt(g('inpGoal').value, 10), slides: parseInt(g('inpSlides').value, 10) || 1,
+  };
+}
+
+function flagInput(id) {
+  g(id).focus();
+  g(id).style.borderColor = 'var(--red)';
+  setTimeout(() => g(id).style.borderColor = '', 1500);
+}
+
+function validateForm(f, checkGoal = true) {
+  const u = UI[lang];
+  if (!f.participantId && !f.blindCode) { flagInput('inpParticipant'); showToast(u.errNoId, 'error'); return false; }
+  if (!checkGoal) return true;
+  if (!(f.goal >= 100 && f.goal <= 10000)) { flagInput('inpGoal'); showToast(u.errGoal, 'error'); return false; }
+  if (f.goal % f.slides) { flagInput('inpSlides'); showToast(u.errGoalSlides, 'error'); return false; }
+  return true;
+}
+
+function setGoalLocked(locked) {
+  g('inpGoal').disabled = locked;
+  g('inpSlides').disabled = locked;
+  updateGoalHint();
+}
+
+function updateGoalHint() {
+  const u = UI[lang];
+  const goal = parseInt(g('inpGoal').value, 10) || 0;
+  const n = parseInt(g('inpSlides').value, 10) || 1;
+  let t = n === 1 ? u.goalHintOne
+        : goal % n ? u.goalHintBad.replace('{n}', n)
+        : u.goalHintSlides.replace('{n}', n).replace('{per}', goal / n);
+  if (g('inpGoal').disabled) t = u.goalLocked;
+  g('goalHint').textContent = t;
 }
 
 // ═══════════════════════════════════════
@@ -1160,9 +1436,12 @@ function renderResumeBanner(saved) {
   const total = getCountFromSaved(saved);
   const s = saved.state;
   if (total > 0) {
+    const goal = parseInt(s.goal) || GOAL;
+    const slides = parseInt(s.slides) || 1;
     g('resumeTitle').textContent = u.resumeTitle;
-    const pct = (total/GOAL*100).toFixed(1);
-    info.textContent = `${s.participantId || '—'} · ${u.sample} ${s.sampleNumber || '—'} · ${total}/${GOAL} (${pct}%)`;
+    const pct = (total/goal*100).toFixed(1);
+    info.textContent = `${displayName(s)} · ${u.sample} ${s.sampleNumber || '—'} · ${total}/${goal} (${pct}%)`
+      + (slides > 1 ? ` · ${slides} ${u.slidesShort}` : '');
     banner.style.display = 'block';
   } else {
     banner.style.display = 'none';
@@ -1170,30 +1449,18 @@ function renderResumeBanner(saved) {
 }
 
 function startNewSession() {
-  const pid = g('inpParticipant').value.trim();
-  if (!pid) {
-    g('inpParticipant').focus();
-    g('inpParticipant').style.borderColor = 'var(--red)';
-    setTimeout(() => g('inpParticipant').style.borderColor = '', 1500);
-    showToast(lang==='es'?'Ingresa el ID del participante':'Enter participant ID','error');
-    return;
-  }
+  const f = readForm();
+  if (!validateForm(f)) return;
   const saved = loadSaved();
   if (saved && getCountFromSaved(saved) > 0) {
     const s = saved.state;
-    const info = `${s.participantId || '—'} · ${getCountFromSaved(saved)}/${GOAL}`;
+    const info = `${displayName(s)} · ${getCountFromSaved(saved)}/${parseInt(s.goal) || GOAL}`;
     if (!confirm(UI[lang].confirmNewSession.replace('{info}', info))) return;
   }
   clearSaved();
-  CELL_DEFS.forEach(d => state.cells[d.key] = 0);
-  state.history = [];
-  state.goalShown = false;
-  state.continueAfterGoal = false;
-  state.mnExtra = 0;
-  state.participantId = pid;
-  state.sampleNumber = g('inpSample').value.trim();
-  state.startTime = new Date().toISOString();
+  state = newState(f);
   saveState();
+  savePrefs();
   launchCounter();
 }
 
@@ -1201,32 +1468,30 @@ function resumeSession() {
   const saved = loadSaved();
   if (!saved) return;
   lang = saved.lang || 'es';
-  state = saved.state;
-  // ensure all cell keys exist
-  CELL_DEFS.forEach(d => { if(state.cells[d.key]==null) state.cells[d.key]=0; });
-  if (!state.history) state.history = [];
-  if (state.mnExtra == null) state.mnExtra = 0;
-  g('inpParticipant').value = state.participantId || '';
-  g('inpSample').value = state.sampleNumber || '';
+  state = normalizeState(saved.state);
+  fillForm(state);
   launchCounter();
 }
 
 function launchCounter() {
   showScreen('scCounter');
   renderCounter();
+  renderMilestones();
   updateProgress();
   updateCounterLabels();
   renderVoiceChips();
-  g('topParticipant').textContent = state.participantId + (state.sampleNumber ? ' · M'+state.sampleNumber : '');
+  g('topParticipant').textContent = state.blindCode
+    ? state.blindCode
+    : state.participantId + (state.sampleNumber ? ' · M'+state.sampleNumber : '');
 }
 
 function openEditParticipant() {
   showScreen('scSetup');
-  const saved = loadSaved();
-  g('inpParticipant').value = state.participantId;
-  g('inpSample').value = state.sampleNumber;
+  fillForm(state);
+  const hasCounts = getTotal() > 0;
+  setGoalLocked(hasCounts);
   renderSetupLabels();
-  if (saved && getCountFromSaved(saved) > 0) {
+  if (hasCounts) {
     g('setupActions').innerHTML = `
       <button class="btn-resume" onclick="applyEditParticipant()">${lang==='es'?'Actualizar y volver':'Update and go back'}</button>
       <button class="btn-new" onclick="confirmFullReset()">${UI[lang].newSession}</button>`;
@@ -1234,22 +1499,21 @@ function openEditParticipant() {
 }
 
 function applyEditParticipant() {
-  const pid = g('inpParticipant').value.trim();
-  if (!pid) { g('inpParticipant').focus(); return; }
-  state.participantId = pid;
-  state.sampleNumber = g('inpSample').value.trim();
+  const f = readForm();
+  if (!validateForm(f, false)) return;
+  ['participantId','sampleNumber','blindCode','observer','stain','notes'].forEach(k => state[k] = f[k]);
+  setGoalLocked(false);
   saveState();
+  savePrefs();
   launchCounter();
 }
 
 function confirmFullReset() {
   if (confirm(UI[lang].confirmReset)) {
     clearSaved();
-    CELL_DEFS.forEach(d => state.cells[d.key] = 0);
-    state.history = []; state.goalShown = false;
-    state.continueAfterGoal = false; state.mnExtra = 0;
-    state.participantId = ''; state.sampleNumber = '';
-    g('inpParticipant').value = ''; g('inpSample').value = '';
+    state = newState(loadPrefs());   // conserva observador, tinción y meta habituales
+    fillForm(state);
+    setGoalLocked(false);
     renderSetupLabels();
     showToast(UI[lang].notifReset);
   }
@@ -1312,10 +1576,10 @@ function renderCounter() {
       return `<div class="three-pane">${renderPane(sec.left)}${renderPane(sec.middle)}${renderPane(sec.right)}</div>`;
     }
     if (sec.twoPanes) {
-      const rightHtml = sec.right.stack
-        ? `<div style="flex:1;display:flex;flex-direction:column;gap:8px;">${sec.right.stack.map(s=>renderPane(s)).join('')}</div>`
-        : renderPane(sec.right);
-      return `<div class="two-pane">${renderPane(sec.left)}${rightHtml}</div>`;
+      const side = p => p.stack
+        ? `<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;">${p.stack.map(s=>renderPane(s)).join('')}</div>`
+        : renderPane(p);
+      return `<div class="two-pane">${side(sec.left)}${side(sec.right)}</div>`;
     }
     const labelHtml = sec.lbl
       ? `<div class="section-lbl" style="--section-color:${sec.color}">
@@ -1374,50 +1638,77 @@ function addCell(key) {
   if (_tapLock[key]) return;
   _tapLock[key] = true;
   setTimeout(() => delete _tapLock[key], 120);
+  const u = UI[lang];
 
-  const total = getTotal();
-  if (total >= GOAL && !state.continueAfterGoal) {
+  if (getTotal() >= getGoal() && !state.continueAfterGoal) {
     openDone(); // ofrece exportar, ver reporte o seguir contando
     return;
   }
+  const s = state.curSlide || 0;
+  if (nSlides() > 1 && slideTotal(s) >= slideGoal() && !state.continueAfterGoal) {
+    showToast(u.notifSlideFull.replace('{s}', slideLbl(s)), 'error');
+    vibrate([10,50,10]);
+    return;
+  }
   state.cells[key]++;
-  state.history.push({key, a:'add'});
+  state.slideCells[s][key]++;
+  state.history.push({key, a:'add', s});
+  markCountTime();
   vibrate(22);
   refreshCount(key);
-  updateProgress();
   flashCard(key);
+
+  // Laminilla completa → pasa a la siguiente que falte
+  if (nSlides() > 1 && slideTotal(s) === slideGoal() && getTotal() < getGoal()) {
+    const next = firstIncompleteSlide();
+    if (next >= 0) {
+      state.curSlide = next;
+      showToast(u.notifSlideDone.replace('{s}', slideLbl(s)).replace('{n}', slideLbl(next)), 'success');
+      vibrate([30,60,30]);
+    }
+  }
+  updateProgress();
   saveState();
   checkGoal();
 }
 
 function removeCell(key) {
-  if (state.cells[key] > 0) {
+  const s = state.curSlide || 0;
+  if (state.slideCells[s][key] > 0) {
     state.cells[key]--;
-    state.history.push({key, a:'sub'});
+    state.slideCells[s][key]--;
+    state.history.push({key, a:'sub', s});
     vibrate(15);
     refreshCount(key);
     updateProgress();
     saveState();
+  } else if (state.cells[key] > 0) {
+    showToast(UI[lang].notifNotOnSlide.replace('{s}', slideLbl(s)), 'error');
   }
 }
 
 function addMNExtra() {
-  if ((state.cells.micronucleo||0) <= 0) {
+  const s = state.curSlide || 0;
+  if ((state.slideCells[s].micronucleo || 0) <= 0) {
     showToast(UI[lang].notifMnNoCells, 'error');
     vibrate([10,50,10]);
     return;
   }
   state.mnExtra = (state.mnExtra||0) + 1;
-  state.history.push({key:'__mnExtra', a:'add'});
+  state.slideMnExtra[s] = (state.slideMnExtra[s]||0) + 1;
+  state.history.push({key:'__mnExtra', a:'add', s});
+  markCountTime();
   vibrate(18);
   refreshMNExtra();
   saveState();
 }
 
 function removeMNExtra() {
-  if ((state.mnExtra||0) <= 0) return;
-  state.mnExtra--;
-  state.history.push({key:'__mnExtra', a:'sub'});
+  const s = state.curSlide || 0;
+  if ((state.slideMnExtra[s]||0) <= 0) return;
+  state.mnExtra = Math.max(0, (state.mnExtra||0) - 1);
+  state.slideMnExtra[s]--;
+  state.history.push({key:'__mnExtra', a:'sub', s});
   vibrate(15);
   refreshMNExtra();
   saveState();
@@ -1443,38 +1734,35 @@ function undoLast() {
     return;
   }
   const last = state.history.pop();
+  const s = last.s || 0;              // historiales antiguos no guardan laminilla
+  const d = last.a === 'add' ? -1 : 1;
+  const slideTxt = nSlides() > 1 ? ` (${slideLbl(s)})` : '';
+  if (nSlides() > 1) state.curSlide = s;   // vuelve a la laminilla donde se deshizo
   vibrate(30);
 
-  // MN extra undo
   if (last.key === '__mnExtra') {
-    if (last.a==='add') state.mnExtra = Math.max(0,(state.mnExtra||0)-1);
-    else state.mnExtra = (state.mnExtra||0)+1;
+    state.mnExtra = Math.max(0, (state.mnExtra||0) + d);
+    state.slideMnExtra[s] = Math.max(0, (state.slideMnExtra[s]||0) + d);
     refreshMNExtra();
+    renderSlideBar();
     saveState();
-    showToast(UI[lang].notifUndo + (lang==='es'?'MN extra':'extra MN'));
+    showToast(UI[lang].notifUndo + (lang==='es'?'MN extra':'extra MN') + slideTxt);
     return;
   }
 
-  // Regular cell undo
-  if (last.a==='add') state.cells[last.key] = Math.max(0, state.cells[last.key]-1);
-  else state.cells[last.key]++;
+  state.cells[last.key] = Math.max(0, state.cells[last.key] + d);
+  state.slideCells[s][last.key] = Math.max(0, state.slideCells[s][last.key] + d);
   refreshCount(last.key);
-  // If undoing a MN cell, also update the MN total display
-  if (last.key==='micronucleo') refreshMNExtra();
   updateProgress();
   saveState();
-  const def = CELL_DEFS.find(d=>d.key===last.key);
+  const def = CELL_DEFS.find(x=>x.key===last.key);
   const label = lang==='es' ? def.labelEs : def.labelEn;
-  showToast(UI[lang].notifUndo + label);
+  showToast(UI[lang].notifUndo + label + slideTxt);
 }
 
 function confirmReset() {
   if (confirm(UI[lang].confirmReset)) {
-    CELL_DEFS.forEach(d => state.cells[d.key]=0);
-    state.history = [];
-    state.goalShown = false;
-    state.continueAfterGoal = false;
-    state.mnExtra = 0;
+    state = newState(state);   // borra conteos y tiempos; conserva participante, meta y laminillas
     renderCounter();
     updateProgress();
     saveState();
@@ -1483,8 +1771,9 @@ function confirmReset() {
 }
 
 function checkGoal() {
-  if (getTotal()===GOAL && !state.goalShown) {
+  if (getTotal()===getGoal() && !state.goalShown) {
     state.goalShown = true;
+    saveState();
     setTimeout(() => openDone(), 400);
   }
 }
@@ -1498,20 +1787,49 @@ function refreshCount(key) {
   if (key==='micronucleo') refreshMNExtra();
 }
 
+function msPoints() { return [0.25, 0.5, 0.75, 1].map(f => Math.round(getGoal() * f)); }
+
+function renderMilestones() {
+  g('milestones').innerHTML = msPoints().map((m, i) =>
+    `<div class="ms" id="ms${i}">${m}${i===1?' ★':i===3?' ✓':''}</div>`).join('');
+}
+
+function renderSlideBar() {
+  const bar = g('slideBar');
+  if (nSlides() <= 1) { bar.style.display = 'none'; bar.innerHTML = ''; return; }
+  bar.style.display = 'flex';
+  const per = slideGoal();
+  bar.innerHTML = state.slideCells.map((_, i) => {
+    const t = slideTotal(i), cur = i === state.curSlide;
+    return `<button class="slide-chip${cur?' active':''}${t>=per?' done':''}" aria-pressed="${cur}"
+      onclick="setSlide(${i});this.blur()">${slideLbl(i)} · ${t}/${per}${t>=per?' ✓':''}</button>`;
+  }).join('');
+}
+
+function setSlide(i) {
+  if (i < 0 || i >= nSlides() || i === state.curSlide) return;
+  state.curSlide = i;
+  renderSlideBar();
+  saveState();
+  showToast(UI[lang].notifSlide.replace('{s}', slideLbl(i)));
+}
+
 function updateProgress() {
-  const total = getTotal();
-  const pct = Math.min(100, total/GOAL*100);
-  const remain = Math.max(0, GOAL-total);
+  const total = getTotal(), goal = getGoal();
+  const pct = Math.min(100, total/goal*100);
+  const remain = Math.max(0, goal-total);
   g('topTotal').textContent   = total;
   g('topRemain').textContent  = remain;
   g('progressFill').style.width = pct+'%';
-  [500,1000,1500,2000].forEach((m,i,arr)=>{
-    const el = g('ms'+m);
+  const pts = msPoints();
+  pts.forEach((m,i)=>{
+    const el = g('ms'+i);
     if (!el) return;
     if (total>=m) el.className='ms reached';
-    else if (total>=(arr[i-1]||0)) el.className='ms active';
+    else if (total>=(pts[i-1]||0)) el.className='ms active';
     else el.className='ms';
   });
+  renderSlideBar();
 }
 
 function flashCard(key) {
@@ -1649,58 +1967,68 @@ g('voiceModal').addEventListener('click', e => { if(e.target===g('voiceModal')) 
 // ═══════════════════════════════════════
 // REPORT MODAL
 // ═══════════════════════════════════════
+function sessionMetaRows() {
+  const u = UI[lang], t = sessionTimes();
+  return [
+    [u.pid, state.participantId], [u.sample, state.sampleNumber], [u.blind, state.blindCode],
+    [u.observer, state.observer], [u.stain, state.stain],
+    [u.goal, getGoal() + (nSlides() > 1 ? ` (${nSlides()} × ${slideGoal()})` : '')],
+    [u.tStart, fmtTime(t.start)], [u.tEnd, fmtTime(t.end)],
+    [u.tTotal, fmtDuration(t.total)], [u.tActive, fmtDuration(t.active)],
+    [u.notes, state.notes],
+  ];
+}
+
 function openReport() {
   const u = UI[lang];
-  const total = getTotal();
+  const m = metrics();
+  const total = m.total, goal = getGoal(), n = nSlides();
   g('reportTitle').textContent = u.reportTitle;
   g('lbl-reportClose').textContent = u.reportClose;
-  g('th-cat').textContent   = u.thCat;
-  g('th-type').textContent  = u.thType;
-  g('th-count').textContent = u.thCount;
-  g('th-per').textContent   = u.thPer;
   g('lbl-exportBtn').textContent = u.exportBtn;
 
-  // stats
-  const mnCells = state.cells.micronucleo;
-  const mnExtra = state.mnExtra || 0;
-  const totalMN = mnCells + mnExtra;
-  const diff = state.cells.diferenciada + mnCells + state.cells.nbud + state.cells.binucleada;
-  // Micronucleated Cell Frequency (MNCF): cells with MN / diff+geno × 1000
-  const mncf = diff>0 ? (mnCells/diff*1000).toFixed(2) : 'N/A';
-  // Micronucleus Frequency (MNF): total MN / diff+geno × 1000
-  const mnf  = diff>0 ? (totalMN/diff*1000).toFixed(2) : 'N/A';
-  const nF   = diff>0 ? (state.cells.nbud/diff*1000).toFixed(2) : 'N/A';
-  const death = state.cells.cromatina+state.cells.cariorrexis+state.cells.picnosis+state.cells.cariolisis;
-  const mnPerCell = mnCells>0 ? (totalMN/mnCells).toFixed(2) : 'N/A';
   g('reportStats').innerHTML = `
     <div class="r-stat"><div class="r-stat-val">${total}</div><div class="r-stat-lbl">${u.rTotal}</div></div>
-    <div class="r-stat"><div class="r-stat-val">${total>0?(total/GOAL*100).toFixed(1)+'%':'0%'}</div><div class="r-stat-lbl">${lang==='es'?'Avance':'Progress'}</div></div>
-    <div class="r-stat"><div class="r-stat-val">${totalMN}</div><div class="r-stat-lbl">${lang==='es'?'MN totales':'Total MN'}</div></div>
-    <div class="r-stat"><div class="r-stat-val">${mnPerCell}</div><div class="r-stat-lbl">${lang==='es'?'MN / célula MN':'MN / MN cell'}</div></div>
-    <div class="r-stat"><div class="r-stat-val">${mncf}</div><div class="r-stat-lbl">${lang==='es'?'Frec. células MN / 1000':'MNCF / 1000'}</div></div>
-    <div class="r-stat"><div class="r-stat-val">${mnf}</div><div class="r-stat-lbl">${lang==='es'?'Frec. MN totales / 1000':'MNF / 1000'}</div></div>
-    <div class="r-stat"><div class="r-stat-val">${nF}</div><div class="r-stat-lbl">${u.rNBUDF}/1000</div></div>
-    <div class="r-stat"><div class="r-stat-val">${death}</div><div class="r-stat-lbl">${lang==='es'?'Muerte celular':'Cell death'}</div></div>`;
+    <div class="r-stat"><div class="r-stat-val">${total>0?(total/goal*100).toFixed(1)+'%':'0%'}</div><div class="r-stat-lbl">${u.progress}</div></div>
+    <div class="r-stat"><div class="r-stat-val">${m.totalMN}</div><div class="r-stat-lbl">${lang==='es'?'MN totales':'Total MN'}</div></div>
+    <div class="r-stat"><div class="r-stat-val">${m.mnPerCell}</div><div class="r-stat-lbl">${lang==='es'?'MN / célula MN':'MN / MN cell'}</div></div>
+    <div class="r-stat"><div class="r-stat-val">${m.mncf}</div><div class="r-stat-lbl">${lang==='es'?'Frec. células MN / 1000':'MNCF / 1000'}</div></div>
+    <div class="r-stat"><div class="r-stat-val">${m.mnf}</div><div class="r-stat-lbl">${lang==='es'?'Frec. MN totales / 1000':'MNF / 1000'}</div></div>
+    <div class="r-stat"><div class="r-stat-val">${m.nF}</div><div class="r-stat-lbl">${u.rNBUDF}/1000</div></div>
+    <div class="r-stat"><div class="r-stat-val">${m.death}</div><div class="r-stat-lbl">${lang==='es'?'Muerte celular':'Cell death'}</div></div>`;
 
-  // table
+  g('reportNote').innerHTML = u.denomNote.replace('{base}', m.base).replace('{total}', total);
+
+  // Con varias laminillas, el desglose va bajo N (cabe en pantallas angostas)
+  const slideHdr = n > 1 ? `<div class="slide-split">${state.slideCells.map((_,i)=>slideLbl(i)).join(' · ')}</div>` : '';
+  g('reportHead').innerHTML = `<tr><th scope="col">${u.thCat}</th><th scope="col">${u.thType}</th>`+
+    `<th scope="col">${u.thCount}${slideHdr}</th><th scope="col">%</th><th scope="col">${u.thPer}</th></tr>`;
+
   g('reportBody').innerHTML = CELL_DEFS.map(d => {
     const label = lang==='es' ? d.labelEs : d.labelEn;
     const cat   = lang==='es' ? d.catEs   : d.catEn;
     const pct   = total>0 ? (state.cells[d.key]/total*100).toFixed(2) : '0.00';
     const p1k   = total>0 ? (state.cells[d.key]/total*1000).toFixed(2) : '0.00';
+    const split = n > 1 ? `<div class="slide-split">${state.slideCells.map(sc=>sc[d.key]).join(' · ')}</div>` : '';
     return `<tr>
       <td><span class="cat-badge ${d.catClass}">${cat}</span></td>
       <td>${label}</td>
-      <td>${state.cells[d.key]}</td>
-      <td>${pct}%</td>
-      <td>${p1k}</td>
+      <td class="num">${state.cells[d.key]}${split}</td>
+      <td class="num">${pct}%</td>
+      <td class="num">${p1k}</td>
     </tr>`;
   }).join('');
 
+  g('reportMetaTitle').textContent = u.sessionData;
+  g('reportMeta').innerHTML = sessionMetaRows()
+    .map(([k,v]) => `<dt>${esc(k)}</dt><dd>${esc(v || '—')}</dd>`).join('');
+  g('reportMetaNote').textContent = u.activeNote;
+
   g('reportFooter').innerHTML =
-    `${u.rTotal}: ${total}/${GOAL} | ${u.rMNCells}: ${mnCells} | MN extra: ${mnExtra} | ${u.rMNTotal}: ${totalMN}<br>`+
-    `MNCF/1000: ${mncf} | MNF/1000: ${mnf} | ${u.rNBUDF}: ${nF}/1000<br>`+
-    `${u.rDeath}: ${death} | ${u.rDate}: ${new Date().toLocaleString(lang==='es'?'es-MX':'en-US')}<br>`+
+    `${u.rTotal}: ${total}/${goal}` + (n > 1 ? ` (${state.slideCells.map((_,i)=>slideLbl(i)+' '+slideTotal(i)).join(' · ')})` : '') +
+    ` | ${u.rMNCells}: ${m.mnCells} | MN extra: ${m.mnExtra} | ${u.rMNTotal}: ${m.totalMN}<br>`+
+    `MNCF/1000: ${m.mncf} | MNF/1000: ${m.mnf} | ${u.rNBUDF}: ${m.nF}/1000<br>`+
+    `${u.rDeath}: ${m.death} | ${u.rDate}: ${new Date().toLocaleString(lang==='es'?'es-MX':'en-US')}<br>`+
     `${u.rProto}: BMCyt HUMNxl — Bolognesi et al. 2013 · Thomas et al. 2009`;
 
   g('reportModal').classList.add('open');
@@ -1714,7 +2042,7 @@ function closeReport() { g('reportModal').classList.remove('open'); }
 function openDone() {
   const u = UI[lang];
   g('doneTitle').textContent   = u.doneTitle;
-  g('doneSub').innerHTML       = u.doneSub;
+  g('doneSub').innerHTML       = u.doneSub.replace('{goal}', getGoal());
   g('lbl-doneExport').textContent   = u.doneExport;
   g('lbl-doneReport').textContent   = u.doneReport;
   g('lbl-doneContinue').textContent = u.doneContinue;
@@ -1747,38 +2075,42 @@ function csvValue(raw) {
 }
 
 function exportCSV() {
-  const total = getTotal();
-  const now   = new Date();
-  let csv = '#BMCyt_SESSION_v7\n';
-  csv += `#Participant,${csvField(state.participantId)}\n`;
-  csv += `#Sample,${csvField(state.sampleNumber||'')}\n`;
-  csv += `#Date,${now.toISOString()}\n`;
-  csv += `#Protocol,HUMNxl Bolognesi 2013\n`;
-  csv += `#Goal,${GOAL}\n#Lang,${lang}\n\n`;
-  csv += 'key,label_es,label_en,category_es,category_en,count,pct,per_1000\n';
+  const m = metrics(), t = sessionTimes(), n = nSlides();
+  const now = new Date();
+  let csv = '#BMCyt_SESSION_v8\n';
+  [
+    ['Participant', state.participantId], ['Sample', state.sampleNumber], ['BlindCode', state.blindCode],
+    ['Observer', state.observer], ['Stain', state.stain], ['Notes', state.notes],
+    ['Date', now.toISOString()], ['Start', state.startTime || ''], ['LastCount', state.lastCountTime || ''],
+    ['Duration_min', minutes(t.total)], ['ActiveTime_min', minutes(t.active)],
+    ['Protocol', 'HUMNxl Bolognesi 2013'], ['Goal', getGoal()], ['Slides', n], ['Lang', lang],
+  ].forEach(([k, v]) => csv += `#${k},${csvField(v)}\n`);
+  csv += '\n';
 
-  const mnCells = state.cells.micronucleo;
-  const mnExtra = state.mnExtra || 0;
-  const totalMN = mnCells + mnExtra;
-  const diff = state.cells.diferenciada + mnCells + state.cells.nbud + state.cells.binucleada;
-  const mncf = diff>0?(mnCells/diff*1000).toFixed(2):'N/A';
-  const mnf  = diff>0?(totalMN/diff*1000).toFixed(2):'N/A';
-  const nF   = diff>0?(state.cells.nbud/diff*1000).toFixed(2):'N/A';
+  const slideCols = n > 1 ? state.slideCells.map((_,i)=>','+slideLbl(i)).join('') : '';
+  csv += 'key,label_es,label_en,category_es,category_en,count,pct,per_1000' + slideCols + '\n';
   CELL_DEFS.forEach(d => {
-    const pct = total>0 ? (state.cells[d.key]/total*100).toFixed(2) : '0.00';
-    const p1k = total>0 ? (state.cells[d.key]/total*1000).toFixed(2) : '0.00';
-    csv += `${d.key},${d.labelEs},${d.labelEn},${d.catEs},${d.catEn},${state.cells[d.key]},${pct},${p1k}\n`;
+    const pct = m.total>0 ? (state.cells[d.key]/m.total*100).toFixed(2) : '0.00';
+    const p1k = m.total>0 ? (state.cells[d.key]/m.total*1000).toFixed(2) : '0.00';
+    const sl  = n > 1 ? state.slideCells.map(sc=>','+sc[d.key]).join('') : '';
+    csv += `${d.key},${d.labelEs},${d.labelEn},${d.catEs},${d.catEn},${state.cells[d.key]},${pct},${p1k}${sl}\n`;
   });
-  csv += `\n#TOTAL,${total},,,,${total},,\n`;
-  csv += `#MN_CELLS,${mnCells}\n`;
-  csv += `#MN_EXTRA,${mnExtra}\n`;
-  csv += `#MN_TOTAL,${totalMN}\n`;
-  csv += `#MNCF_PER_1000,${mncf}\n`;
-  csv += `#MNF_PER_1000,${mnf}\n`;
-  csv += `#NBUD_FREQ_PER_1000,${nF}\n`;
+  csv += `\n#TOTAL,${m.total},,,,${m.total},,\n`;
+  if (n > 1) state.slideCells.forEach((_,i) => csv += `#TOTAL_${slideLbl(i)},${slideTotal(i)}\n`);
+  csv += `#MN_CELLS,${m.mnCells}\n`;
+  csv += `#MN_EXTRA,${m.mnExtra}\n`;
+  if (n > 1) state.slideMnExtra.forEach((x,i) => csv += `#MN_EXTRA_${slideLbl(i)},${x||0}\n`);
+  csv += `#MN_TOTAL,${m.totalMN}\n`;
+  csv += `#MNCF_PER_1000,${m.mncf}\n`;
+  csv += `#MNF_PER_1000,${m.mnf}\n`;
+  csv += `#NBUD_FREQ_PER_1000,${m.nF}\n`;
+  csv += `#CELL_DEATH,${m.death}\n`;
+  csv += `#FREQ_DENOMINATOR,diferenciada+micronucleo+nbud+binucleada\n`;
+  csv += `#FREQ_DENOMINATOR_N,${m.base}\n`;
+  csv += `#TABLE_DENOMINATOR,total counted (pct and per_1000 columns)\n`;
 
   const ds = now.toISOString().replace(/[:.]/g,'-').slice(0,16);
-  const pid = state.participantId.replace(/[^a-zA-Z0-9_-]/g,'_');
+  const pid = displayName().replace(/[^a-zA-Z0-9_-]/g,'_');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}));
   a.download = `BMCyt_${pid}_${ds}.csv`;
@@ -1811,57 +2143,74 @@ function doExport(format) {
 // toFixed() devuelve texto; en Excel se guarda como número para poder calcular.
 function xlsxNum(v) { return v === 'N/A' ? v : Number(v); }
 
+// Etiquetas de metadatos en el XLSX (también se usan para importarlo)
+const XL_META = {
+  participantId: ['Participante','Participant'], sampleNumber: ['Muestra','Sample'],
+  blindCode: ['Código ciego','Blind code'], observer: ['Observador','Observer'],
+  stain: ['Tinción','Stain'], notes: ['Notas','Notes'],
+  date: ['Fecha','Date'], start: ['Inicio','Start'], end: ['Fin','End'],
+  duration: ['Duración (min)','Duration (min)'], active: ['Tiempo activo (min)','Active time (min)'],
+  protocol: ['Protocolo','Protocol'], goal: ['Meta','Goal'], slides: ['Laminillas','Slides'],
+};
+function xlLbl(k) { return XL_META[k][lang === 'es' ? 0 : 1]; }
+
 function exportXLSX() {
   if (typeof XLSX === 'undefined') {
     showToast(lang==='es'?'SheetJS no disponible, usando CSV':'SheetJS unavailable, using CSV','error');
     exportCSV(); return;
   }
-  const total  = getTotal();
-  const now    = new Date();
-  const mnCells = state.cells.micronucleo;
-  const mnExtra = state.mnExtra || 0;
-  const totalMN = mnCells + mnExtra;
-  const diff    = state.cells.diferenciada + mnCells + state.cells.nbud + state.cells.binucleada;
-  const mncf = diff>0?(mnCells/diff*1000).toFixed(2):'N/A';
-  const mnf  = diff>0?(totalMN/diff*1000).toFixed(2):'N/A';
-  const nF   = diff>0?(state.cells.nbud/diff*1000).toFixed(2):'N/A';
-  const death= state.cells.cromatina+state.cells.cariorrexis+state.cells.picnosis+state.cells.cariolisis;
-
-  const header = lang==='es'
-    ? ['Clave','Célula','Categoría','N','%','/1000']
-    : ['Key','Cell type','Category','N','%','/1000'];
+  const m = metrics(), t = sessionTimes(), n = nSlides();
+  const now = new Date();
+  const es = lang === 'es';
+  const slideHdr = n > 1 ? state.slideCells.map((_,i)=>slideLbl(i)) : [];
+  const pad = n > 1 ? ['', ''] : [];   // deja vacías % y /1000 en filas de totales
+  const header = (es ? ['Clave','Célula','Categoría','N','%','/1000'] : ['Key','Cell type','Category','N','%','/1000']).concat(slideHdr);
 
   const rows = [
-    [lang==='es'?'Participante':'Participant', state.participantId],
-    [lang==='es'?'Muestra':'Sample',           state.sampleNumber||''],
-    [lang==='es'?'Fecha':'Date',               now.toLocaleString(lang==='es'?'es-MX':'en-US')],
-    ['Protocolo','HUMNxl — Bolognesi et al. 2013'],
+    [xlLbl('participantId'), state.participantId],
+    [xlLbl('sampleNumber'),  state.sampleNumber || ''],
+    [xlLbl('blindCode'),     state.blindCode || ''],
+    [xlLbl('observer'),      state.observer || ''],
+    [xlLbl('stain'),         state.stain || ''],
+    [xlLbl('notes'),         state.notes || ''],
+    [xlLbl('date'),          fmtLocal(now)],
+    [xlLbl('start'),         fmtLocal(state.startTime)],
+    [xlLbl('end'),           fmtLocal(state.lastCountTime)],
+    [xlLbl('duration'),      minutes(t.total)],
+    [xlLbl('active'),        minutes(t.active)],
+    [xlLbl('protocol'),      'HUMNxl — Bolognesi et al. 2013'],
+    [xlLbl('goal'),          getGoal()],
+    [xlLbl('slides'),        n],
     [],
     header,
     ...CELL_DEFS.map(d => {
-      const label = lang==='es' ? d.labelEs : d.labelEn;
-      const cat   = lang==='es' ? d.catEs   : d.catEn;
-      const pct = total>0 ? parseFloat((state.cells[d.key]/total*100).toFixed(2)) : 0;
-      const p1k = total>0 ? parseFloat((state.cells[d.key]/total*1000).toFixed(2)) : 0;
-      return [d.key, label, cat, state.cells[d.key], pct, p1k];
+      const label = es ? d.labelEs : d.labelEn;
+      const cat   = es ? d.catEs   : d.catEn;
+      const pct = m.total>0 ? parseFloat((state.cells[d.key]/m.total*100).toFixed(2)) : 0;
+      const p1k = m.total>0 ? parseFloat((state.cells[d.key]/m.total*1000).toFixed(2)) : 0;
+      return [d.key, label, cat, state.cells[d.key], pct, p1k].concat(state.slideCells.length > 1 ? state.slideCells.map(sc=>sc[d.key]) : []);
     }),
     [],
-    [lang==='es'?'Total':'Total', '', '', total],
-    ['MN células/cells', '', '', mnCells],
-    ['MN extra', '', '', mnExtra],
-    ['MN total', '', '', totalMN],
-    ['MNCF/1000', '', '', xlsxNum(mncf)],
-    ['MNF/1000', '', '', xlsxNum(mnf)],
-    [`${lang==='es'?'Frec. NBUD':'NBUD freq.'}/1000`, '', '', xlsxNum(nF)],
-    [lang==='es'?'Muerte celular':'Cell death', '', '', death],
+    ['Total', '', '', m.total].concat(n > 1 ? pad.concat(state.slideCells.map((_,i)=>slideTotal(i))) : []),
+    ['MN células/cells', '', '', m.mnCells],
+    ['MN extra', '', '', m.mnExtra].concat(n > 1 ? pad.concat(state.slideMnExtra.map(x=>x||0)) : []),
+    ['MN total', '', '', m.totalMN],
+    ['MNCF/1000', '', '', xlsxNum(m.mncf)],
+    ['MNF/1000', '', '', xlsxNum(m.mnf)],
+    [`${es?'Frec. NBUD':'NBUD freq.'}/1000`, '', '', xlsxNum(m.nF)],
+    [es?'Muerte celular':'Cell death', '', '', m.death],
+    [],
+    [es?'Denominador MNCF, MNF y NBUD':'MNCF, MNF and NBUD denominator',
+     es?'Diferenciadas + MN + NBUD + Binucleadas':'Differentiated + MN + NBUD + Binucleated', '', m.base],
+    [es?'Denominador de % y /1000':'Denominator of % and /1000', es?'Total contado':'Total counted', '', m.total],
   ];
 
   const ws = XLSX.utils.aoa_to_sheet(rows);
-  ws['!cols'] = [{wch:20},{wch:24},{wch:14},{wch:8},{wch:8},{wch:8}];
+  ws['!cols'] = [{wch:30},{wch:40},{wch:14},{wch:8},{wch:8},{wch:8}].concat(slideHdr.map(()=>({wch:7})));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'BMCyt');
   const ds  = now.toISOString().replace(/[:.]/g,'-').slice(0,16);
-  const pid = state.participantId.replace(/[^a-zA-Z0-9_-]/g,'_');
+  const pid = displayName().replace(/[^a-zA-Z0-9_-]/g,'_');
   XLSX.writeFile(wb, `BMCyt_${pid}_${ds}.xlsx`);
   showToast(UI[lang].notifExport, 'success');
 }
@@ -1903,64 +2252,132 @@ function handleImportFile(e) {
   }
 }
 
-function applyImportedSession(imported) {
-  const hasData = CELL_DEFS.some(d => (imported.cells[d.key]||0) > 0);
+function emptyImport() {
+  const imp = { participantId:'', sampleNumber:'', blindCode:'', observer:'', stain:'', notes:'',
+    goal:null, slides:null, startTime:null, lastCountTime:null, activeMs:0,
+    cells: emptyCells(), slideCells:null, mnExtra:0, slideMnExtra:null, lang:null };
+  return imp;
+}
+
+function applyImportedSession(imp) {
+  const hasData = CELL_DEFS.some(d => (imp.cells[d.key]||0) > 0);
   if (!hasData) { showToast(UI[lang].importInvalid,'error'); return; }
-  if (imported.lang) lang = imported.lang;
-  state.participantId = imported.participantId || '';
-  state.sampleNumber  = imported.sampleNumber  || '';
-  state.cells = {};
-  CELL_DEFS.forEach(d => state.cells[d.key] = imported.cells[d.key] || 0);
-  state.mnExtra   = imported.mnExtra   || 0;
-  state.history   = [];
-  state.goalShown = false;
-  state.continueAfterGoal = false;
-  state.startTime = new Date().toISOString();
-  g('inpParticipant').value = state.participantId;
-  g('inpSample').value      = state.sampleNumber;
+  if (imp.lang === 'es' || imp.lang === 'en') lang = imp.lang;
+  let goal = parseInt(imp.goal) || GOAL;
+  let slides = Math.min(MAX_SLIDES, Math.max(1, parseInt(imp.slides) || 1));
+  if (goal % slides) slides = 1;
+  state = newState(Object.assign({}, imp, {goal, slides}));
+  CELL_DEFS.forEach(d => state.cells[d.key] = imp.cells[d.key] || 0);
+  if (imp.slideCells && imp.slideCells.length === slides) {
+    state.slideCells = imp.slideCells.map(sc => {
+      const o = emptyCells(); CELL_DEFS.forEach(d => o[d.key] = sc[d.key] || 0); return o; });
+    CELL_DEFS.forEach(d => state.cells[d.key] = state.slideCells.reduce((t,sc)=>t+sc[d.key],0));
+  } else {
+    state.slideCells[0] = Object.assign({}, state.cells);
+  }
+  if (imp.slideMnExtra && imp.slideMnExtra.length === slides) {
+    state.slideMnExtra = imp.slideMnExtra.map(x => x || 0);
+    state.mnExtra = state.slideMnExtra.reduce((t,x)=>t+x,0);
+  } else {
+    state.mnExtra = imp.mnExtra || 0;
+    state.slideMnExtra[0] = state.mnExtra;
+  }
+  state.startTime = imp.startTime || null;
+  state.lastCountTime = imp.lastCountTime || null;
+  state.activeMs = imp.activeMs || 0;
+  const next = firstIncompleteSlide();
+  state.curSlide = next >= 0 ? next : slides - 1;
+  fillForm(state);
+  setGoalLocked(false);
   saveState();
   showToast(UI[lang].importSuccess,'success');
   setTimeout(() => launchCounter(), 500);
 }
 
 function parseImportedCSV(text) {
-  const lines = text.split(/\r?\n/);
-  const imported = { participantId:'', sampleNumber:'', cells:{}, mnExtra:0, lang:null };
-  CELL_DEFS.forEach(d => imported.cells[d.key] = 0);
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
+  const imp = emptyImport();
+  const meta = {};
+  let slideIdx = [];   // [ [índice de columna, n° de laminilla], ... ]
   let inData = false;
   for (const raw of lines) {
     const line = raw.trim();
     if (!line) continue;
-    if (line.startsWith('#Participant,')) { imported.participantId = csvValue(line.slice(13)); continue; }
-    if (line.startsWith('#Sample,'))      { imported.sampleNumber  = csvValue(line.slice(8));  continue; }
-    if (line.startsWith('#Lang,'))        { imported.lang          = line.slice(6);  continue; }
-    if (line.startsWith('#MN_EXTRA,'))    { imported.mnExtra = parseInt(line.slice(10))||0; continue; }
-    if (line.startsWith('#')) continue;
-    if (line.startsWith('key,')) { inData = true; continue; }
+    if (line.startsWith('#')) {
+      const i = line.indexOf(',');
+      if (i > 0) meta[line.slice(1, i)] = csvValue(line.slice(i + 1));
+      continue;
+    }
+    if (line.startsWith('key,')) {
+      inData = true;
+      line.split(',').forEach((h, i) => { const mm = h.match(/^L(\d+)$/); if (mm) slideIdx.push([i, +mm[1] - 1]); });
+      if (slideIdx.length) imp.slideCells = slideIdx.map(() => emptyCells());
+      continue;
+    }
     if (!inData) continue;
     const cols = line.split(',');
     const key = cols[0];
-    if (CELL_DEFS.find(d => d.key===key)) imported.cells[key] = parseInt(cols[5])||0;
+    if (!CELL_DEFS.find(d => d.key===key)) continue;
+    imp.cells[key] = parseInt(cols[5]) || 0;
+    slideIdx.forEach(([ci, si]) => imp.slideCells[si][key] = parseInt(cols[ci]) || 0);
   }
-  applyImportedSession(imported);
+  imp.participantId = meta.Participant || '';
+  imp.sampleNumber  = meta.Sample      || '';
+  imp.blindCode     = meta.BlindCode   || '';
+  imp.observer      = meta.Observer    || '';
+  imp.stain         = meta.Stain       || '';
+  imp.notes         = meta.Notes       || '';
+  imp.lang          = meta.Lang        || null;
+  imp.goal          = meta.Goal;
+  imp.slides        = meta.Slides;
+  imp.startTime     = meta.Start       || null;
+  imp.lastCountTime = meta.LastCount   || null;
+  imp.activeMs      = (parseFloat(meta.ActiveTime_min) || 0) * 60000;
+  imp.mnExtra       = parseInt(meta.MN_EXTRA) || 0;
+  if (meta.MN_EXTRA_L1 != null) {
+    const n = parseInt(meta.Slides) || 1;
+    imp.slideMnExtra = Array.from({length: n}, (_, i) => parseInt(meta['MN_EXTRA_L' + (i + 1)]) || 0);
+  }
+  applyImportedSession(imp);
 }
 
 function parseImportedXLSX(buffer) {
   const wb   = XLSX.read(buffer, {type:'array'});
   const ws   = wb.Sheets[wb.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
-  const imported = { participantId:'', sampleNumber:'', cells:{}, mnExtra:0, lang:null };
-  CELL_DEFS.forEach(d => imported.cells[d.key] = 0);
+  const imp = emptyImport();
+  const metaKey = {};
+  Object.entries(XL_META).forEach(([k, lbls]) => lbls.forEach(l => metaKey[l] = k));
+  let slideIdx = [];
   for (const row of rows) {
     const c0 = String(row[0]||'').trim();
     const c1 = String(row[1]||'').trim();
     const c3 = row[3];
-    if (c0==='Participante'||c0==='Participant') { imported.participantId = c1; continue; }
-    if (c0==='Muestra'||c0==='Sample')           { imported.sampleNumber  = c1; continue; }
-    if (CELL_DEFS.find(d => d.key===c0))         { imported.cells[c0] = parseInt(c3)||0; continue; }
-    if (c0==='MN extra')                         { imported.mnExtra = parseInt(c3)||0; continue; }
+    if (c0 === 'Clave' || c0 === 'Key') {
+      row.forEach((h, i) => { const mm = String(h).match(/^L(\d+)$/); if (mm) slideIdx.push([i, +mm[1] - 1]); });
+      if (slideIdx.length) imp.slideCells = slideIdx.map(() => emptyCells());
+      continue;
+    }
+    if (CELL_DEFS.find(d => d.key===c0)) {
+      imp.cells[c0] = parseInt(c3)||0;
+      slideIdx.forEach(([ci, si]) => imp.slideCells[si][c0] = parseInt(row[ci]) || 0);
+      continue;
+    }
+    if (c0 === 'MN extra') {
+      imp.mnExtra = parseInt(c3)||0;
+      if (slideIdx.length) imp.slideMnExtra = slideIdx.map(([ci]) => parseInt(row[ci]) || 0);
+      continue;
+    }
+    const k = metaKey[c0];
+    if (!k) continue;
+    if (k === 'start')  imp.startTime = parseLocal(c1);
+    else if (k === 'end')    imp.lastCountTime = parseLocal(c1);
+    else if (k === 'active') imp.activeMs = (parseFloat(row[1]) || 0) * 60000;
+    else if (k === 'goal')   imp.goal = row[1];
+    else if (k === 'slides') imp.slides = row[1];
+    else if (k in imp)       imp[k] = c1;
   }
-  applyImportedSession(imported);
+  applyImportedSession(imp);
 }
 
 // ═══════════════════════════════════════
@@ -1991,13 +2408,16 @@ function keyLabel(cellKey) {
 document.addEventListener('keydown', e => {
   if (!g('scCounter').classList.contains('active')) return;
   if (e.target===g('voiceInput')) return;
-  if (e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA') return;
+  if (['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) return;
   if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z'){ e.preventDefault(); undoLast(); return; }
   if (e.ctrlKey||e.metaKey||e.altKey) return;
   const k = e.key.toLowerCase();
-  if (activeKeyMap()[k]){ addCell(activeKeyMap()[k]); return; } // usa el mapa del idioma activo
-  if (k==='q'){ addMNExtra(); return; }
-  if (k==='z') undoLast();
+  // preventDefault evita que la barra espaciadora "pulse" el último botón tocado
+  if (activeKeyMap()[k]){ e.preventDefault(); addCell(activeKeyMap()[k]); return; }
+  if (k==='q'){ e.preventDefault(); addMNExtra(); return; }
+  if (k==='z'){ e.preventDefault(); undoLast(); return; }
+  // 1–4: cambiar de laminilla
+  if (/^[1-9]$/.test(k) && +k <= nSlides()) { e.preventDefault(); setSlide(+k - 1); }
 });
 
 // ═══════════════════════════════════════
@@ -2009,12 +2429,12 @@ function init() {
     lang = saved.lang || 'es';
     g('btnES').className = 'lang-btn' + (lang==='es'?' active':'');
     g('btnEN').className = 'lang-btn' + (lang==='en'?' active':'');
-    if (saved.state) {
-      g('inpParticipant').value = saved.state.participantId || '';
-      g('inpSample').value = saved.state.sampleNumber || '';
-    }
+    if (saved.state) fillForm(normalizeState(saved.state));
     renderResumeBanner(saved);
+  } else {
+    fillForm(newState(loadPrefs()));
   }
+  ['inpGoal','inpSlides'].forEach(id => g(id).addEventListener('input', updateGoalHint));
   renderSetupLabels();
 }
 
