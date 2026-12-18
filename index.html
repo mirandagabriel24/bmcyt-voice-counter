@@ -818,7 +818,7 @@ input:focus-visible {
     <div class="done-actions">
       <button class="done-export" onclick="closeDone();openExportModal()">⬇️ <span id="lbl-doneExport">Exportar reporte</span></button>
       <button class="done-report" onclick="closeDone();openReport()">📊 <span id="lbl-doneReport">Ver reporte completo</span></button>
-      <button class="done-continue" onclick="closeDone()" id="lbl-doneContinue">Seguir contando</button>
+      <button class="done-continue" onclick="continueCounting()" id="lbl-doneContinue">Seguir contando</button>
     </div>
   </div>
 </div>
@@ -1002,7 +1002,10 @@ const UI = {
     doneSub:'Has contado 2000 células.<br>Guarda tu sesión para registrar los resultados.',
     doneExport:'Exportar reporte', doneReport:'Ver reporte completo', doneContinue:'Seguir contando',
     notifUndo:'↩ Deshecho: ', notifNoUndo:'Sin acciones para deshacer',
-    notifReset:'Conteo reiniciado', notifExport:'Sesión guardada ✓',
+    notifReset:'Conteo reiniciado', notifExport:'Reporte exportado ✓',
+    notifMnNoCells:'Primero registra una célula con micronúcleo',
+    confirmNewSession:'Ya hay una sesión guardada ({info}).\nSi comienzas un nuevo conteo se borrará.\n\nSi la necesitas, cancela y expórtala primero. ¿Descartarla y continuar?',
+    rMNCells:'Células MN', rMNTotal:'MN totales',
     notifGoal:'¡Meta de 2000 alcanzada!',
     confirmReset:'¿Reiniciar el conteo? Esta acción no se puede deshacer.',
     editParticipant:'Editar participante',
@@ -1036,7 +1039,10 @@ const UI = {
     doneSub:'You\'ve counted 2000 cells.<br>Save your session to record the results.',
     doneExport:'Export report', doneReport:'View full report', doneContinue:'Keep counting',
     notifUndo:'↩ Undone: ', notifNoUndo:'Nothing to undo',
-    notifReset:'Count reset', notifExport:'Session saved ✓',
+    notifReset:'Count reset', notifExport:'Report exported ✓',
+    notifMnNoCells:'Record a micronucleated cell first',
+    confirmNewSession:'There is a saved session ({info}).\nStarting a new count will delete it.\n\nIf you need it, cancel and export it first. Discard it and continue?',
+    rMNCells:'MN cells', rMNTotal:'Total MN',
     notifGoal:'Goal of 2000 reached!',
     confirmReset:'Reset the entire count? This cannot be undone.',
     editParticipant:'Edit participant',
@@ -1060,6 +1066,7 @@ let state = {
   mnExtra: 0,   // additional MN beyond 1-per-cell (for multiplex cells)
   history: [],
   goalShown: false,
+  continueAfterGoal: false, // true tras pulsar "Seguir contando"
 };
 CELL_DEFS.forEach(d => state.cells[d.key] = 0);
 
@@ -1155,7 +1162,7 @@ function renderResumeBanner(saved) {
   if (total > 0) {
     g('resumeTitle').textContent = u.resumeTitle;
     const pct = (total/GOAL*100).toFixed(1);
-    info.textContent = `${s.participantId || '—'} · Muestra ${s.sampleNumber || '—'} · ${total}/${GOAL} (${pct}%)`;
+    info.textContent = `${s.participantId || '—'} · ${u.sample} ${s.sampleNumber || '—'} · ${total}/${GOAL} (${pct}%)`;
     banner.style.display = 'block';
   } else {
     banner.style.display = 'none';
@@ -1171,10 +1178,18 @@ function startNewSession() {
     showToast(lang==='es'?'Ingresa el ID del participante':'Enter participant ID','error');
     return;
   }
+  const saved = loadSaved();
+  if (saved && getCountFromSaved(saved) > 0) {
+    const s = saved.state;
+    const info = `${s.participantId || '—'} · ${getCountFromSaved(saved)}/${GOAL}`;
+    if (!confirm(UI[lang].confirmNewSession.replace('{info}', info))) return;
+  }
   clearSaved();
   CELL_DEFS.forEach(d => state.cells[d.key] = 0);
   state.history = [];
   state.goalShown = false;
+  state.continueAfterGoal = false;
+  state.mnExtra = 0;
   state.participantId = pid;
   state.sampleNumber = g('inpSample').value.trim();
   state.startTime = new Date().toISOString();
@@ -1232,6 +1247,7 @@ function confirmFullReset() {
     clearSaved();
     CELL_DEFS.forEach(d => state.cells[d.key] = 0);
     state.history = []; state.goalShown = false;
+    state.continueAfterGoal = false; state.mnExtra = 0;
     state.participantId = ''; state.sampleNumber = '';
     g('inpParticipant').value = ''; g('inpSample').value = '';
     renderSetupLabels();
@@ -1251,7 +1267,7 @@ function renderPane(pane) {
   const cards = pane.keys.map(key => {
     const d = CELL_DEFS.find(x => x.key===key);
     const label = lang==='es' ? d.labelEs : d.labelEn;
-    const kbdKey = CELL_TO_KEY[key] || '?';
+    const kbdKey = keyLabel(key);
     if (key==='micronucleo') {
       const mnExtraLbl = lang==='es' ? 'MN extra' : 'Extra MN';
       const mnCellsLbl = lang==='es' ? 'cél.' : 'cells';
@@ -1266,7 +1282,7 @@ function renderPane(pane) {
         <button class="cell-btn-minus" onclick="removeCellBtn(event,'micronucleo')">−</button>
         <div class="mn-extra-row" onclick="event.stopPropagation()">
           <span class="mn-extra-label">${mnExtraLbl}</span>
-          <span class="mn-kbd-badge">${CELL_TO_KEY['__mnExtra']}</span>
+          <span class="mn-kbd-badge">${keyLabel('__mnExtra')}</span>
           <span class="mn-extra-val" id="mnExtraVal">${state.mnExtra||0}</span>
           <button class="mn-extra-btn" onclick="addMNExtra()">＋</button>
           <button class="mn-extra-btn" onclick="removeMNExtra()">−</button>
@@ -1309,7 +1325,7 @@ function renderCounter() {
     const grid = sec.keys.map(key => {
       const d = CELL_DEFS.find(x => x.key===key);
       const label = lang==='es' ? d.labelEs : d.labelEn;
-      const kbdKey = CELL_TO_KEY[key] || '?';
+      const kbdKey = keyLabel(key);
       return `
       <div class="cell-btn" style="--cc:${d.color}" data-key="${key}" ontouchstart="" onclick="addCellBtn(event,'${key}')">
         <span class="kbd-badge">${kbdKey}</span>
@@ -1360,8 +1376,8 @@ function addCell(key) {
   setTimeout(() => delete _tapLock[key], 120);
 
   const total = getTotal();
-  if (total >= GOAL) {
-    showToast(UI[lang].notifGoal, 'success');
+  if (total >= GOAL && !state.continueAfterGoal) {
+    openDone(); // ofrece exportar, ver reporte o seguir contando
     return;
   }
   state.cells[key]++;
@@ -1386,6 +1402,11 @@ function removeCell(key) {
 }
 
 function addMNExtra() {
+  if ((state.cells.micronucleo||0) <= 0) {
+    showToast(UI[lang].notifMnNoCells, 'error');
+    vibrate([10,50,10]);
+    return;
+  }
   state.mnExtra = (state.mnExtra||0) + 1;
   state.history.push({key:'__mnExtra', a:'add'});
   vibrate(18);
@@ -1452,6 +1473,8 @@ function confirmReset() {
     CELL_DEFS.forEach(d => state.cells[d.key]=0);
     state.history = [];
     state.goalShown = false;
+    state.continueAfterGoal = false;
+    state.mnExtra = 0;
     renderCounter();
     updateProgress();
     saveState();
@@ -1675,7 +1698,7 @@ function openReport() {
   }).join('');
 
   g('reportFooter').innerHTML =
-    `${u.rTotal}: ${total}/${GOAL} | Células MN: ${mnCells} | MN extra: ${mnExtra} | MN totales: ${totalMN}<br>`+
+    `${u.rTotal}: ${total}/${GOAL} | ${u.rMNCells}: ${mnCells} | MN extra: ${mnExtra} | ${u.rMNTotal}: ${totalMN}<br>`+
     `MNCF/1000: ${mncf} | MNF/1000: ${mnf} | ${u.rNBUDF}: ${nF}/1000<br>`+
     `${u.rDeath}: ${death} | ${u.rDate}: ${new Date().toLocaleString(lang==='es'?'es-MX':'en-US')}<br>`+
     `${u.rProto}: BMCyt HUMNxl — Bolognesi et al. 2013 · Thomas et al. 2009`;
@@ -1698,16 +1721,37 @@ function openDone() {
   g('doneModal').classList.add('open');
 }
 function closeDone() { g('doneModal').classList.remove('open'); }
+function continueCounting() {
+  state.continueAfterGoal = true;
+  saveState();
+  closeDone();
+}
 
 // ═══════════════════════════════════════
 // CSV EXPORT
 // ═══════════════════════════════════════
+// Escapa un valor de texto para CSV: comillas si trae coma/comillas/salto
+// de línea, y apóstrofo si empieza con = + - @ (Excel lo trataría como fórmula).
+function csvField(v) {
+  let s = String(v == null ? '' : v);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  if (/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+// Inverso de csvField, para importar.
+function csvValue(raw) {
+  let s = raw.trim();
+  if (s.length >= 2 && s.startsWith('"') && s.endsWith('"')) s = s.slice(1, -1).replace(/""/g, '"');
+  if (/^'[=+\-@\t\r]/.test(s)) s = s.slice(1);
+  return s;
+}
+
 function exportCSV() {
   const total = getTotal();
   const now   = new Date();
   let csv = '#BMCyt_SESSION_v7\n';
-  csv += `#Participant,${state.participantId}\n`;
-  csv += `#Sample,${state.sampleNumber||''}\n`;
+  csv += `#Participant,${csvField(state.participantId)}\n`;
+  csv += `#Sample,${csvField(state.sampleNumber||'')}\n`;
   csv += `#Date,${now.toISOString()}\n`;
   csv += `#Protocol,HUMNxl Bolognesi 2013\n`;
   csv += `#Goal,${GOAL}\n#Lang,${lang}\n\n`;
@@ -1736,7 +1780,7 @@ function exportCSV() {
   const ds = now.toISOString().replace(/[:.]/g,'-').slice(0,16);
   const pid = state.participantId.replace(/[^a-zA-Z0-9_-]/g,'_');
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+  a.href = URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}));
   a.download = `BMCyt_${pid}_${ds}.csv`;
   a.click();
   showToast(UI[lang].notifExport, 'success');
@@ -1763,6 +1807,9 @@ function doExport(format) {
   if (format === 'xlsx') exportXLSX();
   else exportCSV();
 }
+
+// toFixed() devuelve texto; en Excel se guarda como número para poder calcular.
+function xlsxNum(v) { return v === 'N/A' ? v : Number(v); }
 
 function exportXLSX() {
   if (typeof XLSX === 'undefined') {
@@ -1803,9 +1850,9 @@ function exportXLSX() {
     ['MN células/cells', '', '', mnCells],
     ['MN extra', '', '', mnExtra],
     ['MN total', '', '', totalMN],
-    ['MNCF/1000', '', '', mncf],
-    ['MNF/1000', '', '', mnf],
-    [`${lang==='es'?'Frec. NBUD':'NBUD freq.'}/1000`, '', '', nF],
+    ['MNCF/1000', '', '', xlsxNum(mncf)],
+    ['MNF/1000', '', '', xlsxNum(mnf)],
+    [`${lang==='es'?'Frec. NBUD':'NBUD freq.'}/1000`, '', '', xlsxNum(nF)],
     [lang==='es'?'Muerte celular':'Cell death', '', '', death],
   ];
 
@@ -1867,6 +1914,7 @@ function applyImportedSession(imported) {
   state.mnExtra   = imported.mnExtra   || 0;
   state.history   = [];
   state.goalShown = false;
+  state.continueAfterGoal = false;
   state.startTime = new Date().toISOString();
   g('inpParticipant').value = state.participantId;
   g('inpSample').value      = state.sampleNumber;
@@ -1883,8 +1931,8 @@ function parseImportedCSV(text) {
   for (const raw of lines) {
     const line = raw.trim();
     if (!line) continue;
-    if (line.startsWith('#Participant,')) { imported.participantId = line.slice(13); continue; }
-    if (line.startsWith('#Sample,'))      { imported.sampleNumber  = line.slice(8);  continue; }
+    if (line.startsWith('#Participant,')) { imported.participantId = csvValue(line.slice(13)); continue; }
+    if (line.startsWith('#Sample,'))      { imported.sampleNumber  = csvValue(line.slice(8));  continue; }
     if (line.startsWith('#Lang,'))        { imported.lang          = line.slice(6);  continue; }
     if (line.startsWith('#MN_EXTRA,'))    { imported.mnExtra = parseInt(line.slice(10))||0; continue; }
     if (line.startsWith('#')) continue;
@@ -1932,13 +1980,13 @@ const KEY_MAP = KEY_MAP_ES; // fallback; el listener usa activeKeyMap() en tiemp
 
 const activeKeyMap = () => lang === 'en' ? KEY_MAP_EN : KEY_MAP_ES;
 
-// Reverse mapping para mostrar la letra en las tarjetas (basado en el mapa activo al cargar)
-const CELL_TO_KEY = Object.entries(KEY_MAP_ES).reduce((acc, [k, v]) => {
-  const displayKey = k === ' ' ? 'SPACE' : k.toUpperCase();
-  acc[v] = displayKey;
-  return acc;
-}, {});
-CELL_TO_KEY['__mnExtra'] = 'Q';
+// Letra que se muestra en cada tarjeta, según el teclado del idioma activo
+function keyLabel(cellKey) {
+  if (cellKey === '__mnExtra') return 'Q';
+  const entry = Object.entries(activeKeyMap()).find(([, v]) => v === cellKey);
+  if (!entry) return '?';
+  return entry[0] === ' ' ? 'SPACE' : entry[0].toUpperCase();
+}
 
 document.addEventListener('keydown', e => {
   if (!g('scCounter').classList.contains('active')) return;
