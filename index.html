@@ -8,7 +8,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0a0e14">
 <title>BMCyt Counter</title>
-<meta name="claude:search" content="Contador de células bucales para el ensayo de micronúcleos (BMCyt) según el protocolo HUMNxl. Se registran nueve tipos celulares con botones grandes, atajos de teclado y dictado, con una meta configurable repartida en una o varias laminillas. Genera un informe con frecuencias por 1000 células, datos de la sesión y tiempos, y exporta o importa la sesión en CSV o Excel. Herramienta de laboratorio tipo contador de células o tally counter, en español e inglés.">
+<meta name="claude:search" content="Contador de células bucales para el ensayo de micronúcleos (BMCyt) según el protocolo HUMNxl. Se registran nueve tipos celulares con botones grandes, atajos de teclado y dictado, con una meta configurable repartida en una o varias laminillas. Genera un informe con frecuencias por 1000 células, datos de la sesión y tiempos, guarda varios participantes y exporta en CSV, Excel o PDF. Herramienta de laboratorio tipo contador de células o tally counter, en español e inglés.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* ── TOKENS ── */
@@ -608,6 +611,53 @@ select.form-input{appearance:none;-webkit-appearance:none;cursor:pointer;}
 }
 .export-cancel-btn:active{color:var(--text);}
 
+.export-fmt-btn.pdf{border-color:rgba(239,68,68,.35);}
+.export-fmt-btn.pdf:active{border-color:var(--red);color:var(--red);}
+.modal-sheet{max-height:92vh;max-height:92dvh;overflow-y:auto;}
+
+/* ── ACCESOS DE LA PANTALLA DE INICIO ── */
+.setup-links{display:flex;gap:10px;margin-top:10px;}
+.btn-link{
+  flex:1;min-height:44px;padding:10px;border-radius:12px;border:1px solid var(--border);
+  background:var(--surface2);color:var(--text);font-family:var(--sans);font-size:14px;
+  font-weight:600;cursor:pointer;
+}
+.btn-link:active{border-color:var(--accent);color:var(--accent);}
+.offline-note{font-size:12px;color:var(--green);text-align:center;margin-top:14px;}
+
+/* ── PARTICIPANTES GUARDADOS ── */
+#scHistory{background:var(--bg);align-items:center;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);}
+.hist-wrap{width:100%;max-width:720px;padding:16px;display:flex;flex-direction:column;gap:12px;flex:1;}
+.hist-head{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.hist-head h2{font-size:19px;font-weight:700;}
+.hist-note{font-size:13px;color:var(--muted);line-height:1.5;}
+.hist-list{display:flex;flex-direction:column;gap:8px;flex:1;}
+.hist-row{display:flex;align-items:center;gap:8px;background:var(--surface);
+  border:1px solid var(--border);border-radius:12px;padding:6px;}
+.hist-row.current{border-color:rgba(0,212,255,.45);}
+.hist-open{flex:1;min-width:0;text-align:left;background:none;border:0;color:var(--text);
+  font-family:var(--sans);padding:8px;cursor:pointer;border-radius:8px;}
+.hist-name{display:block;font-size:16px;font-weight:700;overflow-wrap:anywhere;}
+.hist-sub{display:block;font-size:13px;color:var(--muted);margin-top:3px;line-height:1.45;overflow-wrap:anywhere;}
+.hist-done{color:var(--green);}
+.hist-del{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--border);
+  background:transparent;color:var(--muted);font-size:20px;cursor:pointer;}
+.hist-del:active{color:var(--red);border-color:var(--red);}
+.hist-empty{font-size:15px;color:var(--muted);text-align:center;padding:36px 12px;line-height:1.6;}
+.hist-actions{position:sticky;bottom:0;background:var(--bg);padding:10px 0;display:flex;flex-direction:column;gap:8px;}
+.hist-actions .setup-links{margin-top:0;}
+.btn-link:disabled{opacity:.45;cursor:not-allowed;}
+
+/* ── TECLAS Y PEDAL ── */
+.keys-hint{font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:12px;}
+.keys-grid{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px;gap:6px;align-items:center;margin-bottom:14px;}
+.keys-grid .kh{font-size:12px;color:var(--muted);text-align:center;}
+.keys-name{font-size:14px;line-height:1.3;}
+.key-btn{min-height:44px;border-radius:9px;border:1px solid var(--border);background:var(--surface2);
+  color:var(--text);font-family:var(--mono);font-size:13px;cursor:pointer;padding:4px;overflow-wrap:anywhere;}
+.key-btn.empty{color:var(--muted);}
+.key-btn.wait{border-color:var(--yellow);color:var(--yellow);font-family:var(--sans);font-size:12px;}
+
 /* ── SCROLLBAR ── */
 ::-webkit-scrollbar{width:3px;}
 ::-webkit-scrollbar-track{background:transparent;}
@@ -680,7 +730,7 @@ input:focus-visible {
 ══════════════════════════════════════ */
 .pane .cell-btn-minus { min-height: 44px; }
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script src="lib/xlsx.full.min.js" defer></script>
 </head>
 <body>
 
@@ -770,10 +820,15 @@ input:focus-visible {
     <div class="setup-actions" id="setupActions">
       <!-- dynamic buttons rendered by JS -->
     </div>
+    <div class="setup-links">
+      <button class="btn-link" id="btnHistory" onclick="openHistory()">Participantes</button>
+      <button class="btn-link" id="btnKeys" onclick="openKeys()">Teclas y pedal</button>
+    </div>
+    <p class="offline-note" id="offlineNote" style="display:none"></p>
   </div>
   </div>
 </div>
-<input type="file" id="importFileInput" accept=".csv,.xlsx" style="display:none" onchange="handleImportFile(event)">
+<input type="file" id="importFileInput" accept=".csv,.xlsx,.json" style="display:none" onchange="handleImportFile(event)">
 
 <!-- ══════════════════════
      SCREEN 2 · COUNTER
@@ -833,6 +888,45 @@ input:focus-visible {
 </div>
 
 <!-- ══════════════════════
+     SCREEN 3 · PARTICIPANTES GUARDADOS
+══════════════════════ -->
+<div id="scHistory" class="screen">
+  <div class="hist-wrap">
+    <div class="hist-head">
+      <h2 id="histTitle">Participantes</h2>
+      <button class="report-close-btn" id="histBack" onclick="closeHistory()">Volver</button>
+    </div>
+    <p class="hist-note" id="histNote"></p>
+    <input type="search" id="histSearch" class="form-input" autocomplete="off" autocorrect="off" spellcheck="false">
+    <div class="hist-list" id="histList"></div>
+    <div class="hist-actions">
+      <div class="setup-links">
+        <button class="btn-link" id="histXlsx" onclick="exportTable('xlsx')">Excel</button>
+        <button class="btn-link" id="histCsv" onclick="exportTable('csv')">CSV</button>
+      </div>
+      <div class="setup-links">
+        <button class="btn-link" id="histBackup" onclick="exportBackup()">Respaldo</button>
+        <button class="btn-link" id="histRestore" onclick="openImportFile()">Restaurar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════
+     TECLAS Y PEDAL
+══════════════════════ -->
+<div class="modal-overlay" id="keysModal" role="dialog" aria-modal="true" aria-labelledby="keysTitle">
+  <div class="modal-sheet">
+    <div class="modal-pill"></div>
+    <div class="modal-title" id="keysTitle">Teclas y pedal</div>
+    <p class="keys-hint" id="keysHint"></p>
+    <div class="keys-grid" id="keysGrid"></div>
+    <button class="export-cancel-btn" id="keysReset" onclick="resetKeys()">Restablecer</button>
+    <button class="export-cancel-btn" id="keysClose" onclick="closeKeys()">Cerrar</button>
+  </div>
+</div>
+
+<!-- ══════════════════════
      VOICE MODAL
 ══════════════════════ -->
 <div class="modal-overlay" id="voiceModal">
@@ -888,6 +982,7 @@ input:focus-visible {
     <div class="done-actions">
       <button class="done-export" onclick="closeDone();openExportModal()">⬇️ <span id="lbl-doneExport">Exportar reporte</span></button>
       <button class="done-report" onclick="closeDone();openReport()">📊 <span id="lbl-doneReport">Ver reporte completo</span></button>
+      <button class="done-report" onclick="closeDone();newParticipant()" id="lbl-doneNext">Siguiente participante</button>
       <button class="done-continue" onclick="continueCounting()" id="lbl-doneContinue">Seguir contando</button>
     </div>
   </div>
@@ -913,6 +1008,13 @@ input:focus-visible {
         <span class="export-fmt-info">
           <div class="export-fmt-name">Excel (XLSX)</div>
           <div class="export-fmt-desc" id="exportDescXLSX">Hoja de cálculo con formato</div>
+        </span>
+      </button>
+      <button class="export-fmt-btn pdf" onclick="doExport('pdf')">
+        <span class="export-fmt-icon">🖨️</span>
+        <span class="export-fmt-info">
+          <div class="export-fmt-name">PDF</div>
+          <div class="export-fmt-desc" id="exportDescPDF">Una hoja, para imprimir o archivar</div>
         </span>
       </button>
       <button class="export-cancel-btn" id="exportCancelBtn" onclick="closeExportModal()">Cancelar</button>
@@ -1075,8 +1177,25 @@ const UI = {
     notifUndo:'↩ Deshecho: ', notifNoUndo:'Sin acciones para deshacer',
     notifReset:'Conteo reiniciado', notifExport:'Reporte exportado ✓',
     notifMnNoCells:'Primero registra una célula con micronúcleo',
-    confirmNewSession:'Ya hay una sesión guardada ({info}).\nSi comienzas un nuevo conteo se borrará.\n\nSi la necesitas, cancela y expórtala primero. ¿Descartarla y continuar?',
     rMNCells:'Células MN', rMNTotal:'MN totales', discardYes:'Descartar y continuar',
+    history:'Participantes', keys:'Teclas y pedal', back:'Volver', close:'Cerrar',
+    offlineReady:'Lista para usarse sin conexión ✓',
+    storeFail:'No hay espacio para guardar la sesión actual ({info}) en la lista de participantes.\n\nSi continúas se borrará. Si la necesitas, cancela y expórtala primero.',
+    notifArchived:'{p} se guardó en Participantes',
+    doneNext:'Siguiente participante', exportDescPDF:'Una hoja, para imprimir o archivar',
+    pdfFail:'No se pudo generar el PDF',
+    histNote:'Se guardan solo en este navegador. Descarga un respaldo de vez en cuando: el navegador puede borrar estos datos.',
+    histSearch:'Buscar por ID, muestra u observador', histEmpty:'Aún no hay participantes guardados.\nCuando empieces un conteo nuevo, el anterior aparecerá aquí.',
+    histNone:'Ningún participante coincide con la búsqueda.',
+    histCurrent:'Actual', histDone:'Completa', histOpen:'Abrir', histDel:'Borrar',
+    histDelAsk:'¿Borrar la sesión de {info}? No se puede deshacer.', histDelYes:'Borrar', notifDeleted:'Sesión borrada',
+    tableXlsx:'Tabla en Excel ({n})', tableCsv:'Tabla en CSV ({n})', backup:'Descargar respaldo', restore:'Restaurar respaldo',
+    notifRestored:'{n} sesiones restauradas · {k} ya estaban', restoreBad:'El archivo no es un respaldo de BMCyt',
+    restoreFull:'No hay espacio para todas: se restauraron {n}',
+    importIsTable:'Esa es la tabla de varios participantes. Para recuperar sesiones usa un respaldo (JSON).',
+    keysHint:'Toca un recuadro y pulsa la tecla o el pedal. Supr lo deja vacío y Esc cancela. Los pedales USB o Bluetooth suelen funcionar como una tecla.',
+    keysMain:'Tecla', keysAlt:'Numérico / pedal', keysWait:'Pulsa…', keysReset:'Restablecer teclas',
+    keysMoved:'{k} ahora es {a} (antes {b})', keyUndo:'Deshacer', keyNext:'Siguiente laminilla',
     blind:'Código ciego', observer:'Observador', stain:'Tinción', notes:'Notas',
     goal:'Meta (células)', slides:'Laminillas', optional:'Opcional', initials:'Iniciales',
     blindHint:'Con código ciego el ID es opcional, y al contar solo se muestra el código.',
@@ -1128,8 +1247,25 @@ const UI = {
     notifUndo:'↩ Undone: ', notifNoUndo:'Nothing to undo',
     notifReset:'Count reset', notifExport:'Report exported ✓',
     notifMnNoCells:'Record a micronucleated cell first',
-    confirmNewSession:'There is a saved session ({info}).\nStarting a new count will delete it.\n\nIf you need it, cancel and export it first. Discard it and continue?',
     rMNCells:'MN cells', rMNTotal:'Total MN', discardYes:'Discard and continue',
+    history:'Participants', keys:'Keys and pedal', back:'Back', close:'Close',
+    offlineReady:'Ready to use offline ✓',
+    storeFail:'There is no space to save the current session ({info}) in the participant list.\n\nIt will be deleted if you continue. If you need it, cancel and export it first.',
+    notifArchived:'{p} was saved in Participants',
+    doneNext:'Next participant', exportDescPDF:'One page, to print or file',
+    pdfFail:'Could not create the PDF',
+    histNote:'Stored only in this browser. Download a backup now and then: the browser can clear this data.',
+    histSearch:'Search by ID, sample or observer', histEmpty:'No saved participants yet.\nWhen you start a new count, the previous one will appear here.',
+    histNone:'No participant matches the search.',
+    histCurrent:'Current', histDone:'Complete', histOpen:'Open', histDel:'Delete',
+    histDelAsk:'Delete the session of {info}? This cannot be undone.', histDelYes:'Delete', notifDeleted:'Session deleted',
+    tableXlsx:'Excel table ({n})', tableCsv:'CSV table ({n})', backup:'Download backup', restore:'Restore backup',
+    notifRestored:'{n} sessions restored · {k} already there', restoreBad:'The file is not a BMCyt backup',
+    restoreFull:'Not enough space for all: {n} restored',
+    importIsTable:'That is the table of several participants. To recover sessions use a backup (JSON).',
+    keysHint:'Tap a box and press the key or pedal. Del leaves it empty and Esc cancels. USB or Bluetooth pedals usually act as a key.',
+    keysMain:'Key', keysAlt:'Numpad / pedal', keysWait:'Press…', keysReset:'Restore default keys',
+    keysMoved:'{k} is now {a} (was {b})', keyUndo:'Undo', keyNext:'Next slide',
     blind:'Blind code', observer:'Observer', stain:'Stain', notes:'Notes',
     goal:'Goal (cells)', slides:'Slides', optional:'Optional', initials:'Initials',
     blindHint:'With a blind code the ID is optional, and only the code is shown while counting.',
@@ -1166,10 +1302,14 @@ const IDLE_MS = 5 * 60 * 1000;  // pausas más largas no cuentan como tiempo act
 
 function emptyCells() { const o = {}; CELL_DEFS.forEach(d => o[d.key] = 0); return o; }
 
+function newId() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
+function validId(id) { return typeof id === 'string' && /^[a-z0-9-]{3,40}$/.test(id); }
+
 // Estado nuevo; copia los datos de sesión (no los conteos) de `meta`
 function newState(meta = {}) {
   const slides = Math.min(MAX_SLIDES, Math.max(1, parseInt(meta.slides) || 1));
   return {
+    id: validId(meta.id) ? meta.id : newId(),
     participantId: meta.participantId || '',
     sampleNumber:  meta.sampleNumber  || '',
     blindCode:     meta.blindCode     || '',
@@ -1190,6 +1330,7 @@ function newState(meta = {}) {
 // Completa un estado guardado por versiones anteriores (sin laminillas ni metadatos)
 function normalizeState(saved) {
   const st = Object.assign(newState(saved), saved);
+  if (!validId(saved.id)) st.id = newId();
   st.slides = Math.min(MAX_SLIDES, Math.max(1, parseInt(saved.slides) || 1));
   st.goal = parseInt(st.goal) || GOAL;
   st.cells = Object.assign(emptyCells(), saved.cells || {});
@@ -1216,7 +1357,7 @@ let state = newState();
 // STORAGE
 // ═══════════════════════════════════════
 function saveState() {
-  try { localStorage.setItem('bmcyt_v7', JSON.stringify({lang, state})); } catch(e){}
+  try { localStorage.setItem('bmcyt_v7', JSON.stringify({lang, state})); return true; } catch(e){ return false; }
 }
 function loadSaved() {
   try {
@@ -1232,6 +1373,64 @@ function savePrefs() {
 function loadPrefs() {
   try { return JSON.parse(localStorage.getItem('bmcyt_prefs')) || {}; } catch(e){ return {}; }
 }
+
+// ── Participantes guardados: una clave por sesión; la sesión actual vive en bmcyt_v7 ──
+const LIB = 'bmcyt_s_';
+function libPut(st) {
+  // solo se conservan los últimos 200 pasos de "deshacer"
+  const copy = Object.assign({}, st, {history: st.history.slice(-200)});
+  try { localStorage.setItem(LIB + st.id, JSON.stringify(copy)); return true; } catch(e){ return false; }
+}
+function libDel(id) { try { localStorage.removeItem(LIB + id); } catch(e){} }
+function libGet(id) {
+  try { const raw = localStorage.getItem(LIB + id); return raw ? cleanState(JSON.parse(raw)) : null; } catch(e){ return null; }
+}
+function libIds() {
+  const ids = [];
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(LIB)) ids.push(k.slice(LIB.length)); } } catch(e){}
+  return ids;
+}
+// Todas las sesiones con conteos, incluida la actual, de la más reciente a la más antigua
+function allSessions() {
+  const list = libIds().filter(id => id !== state.id).map(libGet).filter(Boolean);
+  if (getTotal() > 0) list.push(state);
+  const when = st => Date.parse(st.lastCountTime || st.startTime || 0) || 0;
+  return list.sort((a, b) => when(b) - when(a));
+}
+
+// Reconstruye una sesión leída de un archivo o del almacenamiento sin confiar en sus valores
+function cleanState(raw) {
+  const int = v => Math.max(0, Math.min(1e6, parseInt(v) || 0));
+  const str = v => typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, 2000) : '';
+  const time = v => typeof v === 'string' && !isNaN(Date.parse(v)) ? new Date(v).toISOString() : null;
+  const n = normalizeState(Object.assign({}, raw, {cells: Object.assign({}, raw.cells)}));
+  const st = newState({id: n.id, goal: int(n.goal) || GOAL, slides: n.slides});
+  ['participantId','sampleNumber','blindCode','observer','stain','notes'].forEach(k => st[k] = str(n[k]));
+  st.slideCells.forEach((sc, i) => CELL_DEFS.forEach(d => sc[d.key] = int(n.slideCells[i][d.key])));
+  CELL_DEFS.forEach(d => st.cells[d.key] = st.slideCells.reduce((t, sc) => t + sc[d.key], 0));
+  st.slideMnExtra = st.slideMnExtra.map((_, i) => int(n.slideMnExtra[i]));
+  st.mnExtra = st.slideMnExtra.reduce((t, x) => t + x, 0);
+  st.curSlide = int(n.curSlide);
+  st.startTime = time(n.startTime); st.lastCountTime = time(n.lastCountTime);
+  st.activeMs = Number(n.activeMs) > 0 ? Number(n.activeMs) : 0;
+  st.history = n.history.filter(h => h && (h.key === '__mnExtra' || h.key in st.cells) && (h.a === 'add' || h.a === 'sub'))
+    .map(h => ({key: h.key, a: h.a, s: Math.min(int(h.s), st.slides - 1)}));
+  st.goalShown = !!n.goalShown; st.continueAfterGoal = !!n.continueAfterGoal;
+  return st;
+}
+
+// Pasa la sesión actual a la lista antes de reemplazarla. Devuelve false si el usuario cancela.
+async function archiveCurrent() {
+  if (getTotal() === 0) return true;
+  if (libPut(state)) {
+    showToast(UI[lang].notifArchived.replace('{p}', () => displayName()), 'success');
+    try { navigator.storage?.persist?.().catch(() => {}); } catch(e){}
+    return true;
+  }
+  const info = `${displayName()} · ${getTotal()}/${getGoal()}`;
+  return askConfirm(UI[lang].storeFail.replace('{info}', () => info), UI[lang].discardYes);
+}
+
 function clearSaved() {
   try { localStorage.removeItem('bmcyt_v7'); } catch(e){}
 }
@@ -1240,12 +1439,12 @@ function clearSaved() {
 // UTILITY
 // ═══════════════════════════════════════
 function g(id){ return document.getElementById(id); }
-function getTotal(){ return Object.values(state.cells).reduce((s,v)=>s+v,0); }
+function getTotal(st = state){ return Object.values(st.cells).reduce((s,v)=>s+v,0); }
 function vibrate(ms){ try{ navigator.vibrate && navigator.vibrate(ms||25); }catch(e){} }
 function norm(s){ return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-function getGoal()      { return state.goal || GOAL; }
+function getGoal(st = state) { return st.goal || GOAL; }
 function nSlides()      { return state.slides || 1; }
 function slideGoal()    { return getGoal() / nSlides(); }
 function slideLbl(i)    { return 'L' + (i + 1); }
@@ -1258,14 +1457,14 @@ function firstIncompleteSlide() {
 function displayName(st = state) { return st.blindCode || st.participantId || '—'; }
 
 // Denominador de MNCF / MNF / NBUD (protocolo actual: sin basales ni muerte celular)
-function freqBase() {
-  const c = state.cells;
+function freqBase(st = state) {
+  const c = st.cells;
   return c.diferenciada + c.micronucleo + c.nbud + c.binucleada;
 }
-function metrics() {
-  const c = state.cells;
-  const total = getTotal(), base = freqBase();
-  const mnCells = c.micronucleo, mnExtra = state.mnExtra || 0, totalMN = mnCells + mnExtra;
+function metrics(st = state) {
+  const c = st.cells;
+  const total = getTotal(st), base = freqBase(st);
+  const mnCells = c.micronucleo, mnExtra = st.mnExtra || 0, totalMN = mnCells + mnExtra;
   const per1000 = n => base > 0 ? (n / base * 1000).toFixed(2) : 'N/A';
   return {
     total, base, mnCells, mnExtra, totalMN,
@@ -1285,10 +1484,10 @@ function markCountTime() {
   }
   state.lastCountTime = now.toISOString();
 }
-function sessionTimes() {
-  const start = state.startTime ? Date.parse(state.startTime) : null;
-  const end   = state.lastCountTime ? Date.parse(state.lastCountTime) : null;
-  return { start, end, total: start && end ? end - start : 0, active: state.activeMs || 0 };
+function sessionTimes(st = state) {
+  const start = st.startTime ? Date.parse(st.startTime) : null;
+  const end   = st.lastCountTime ? Date.parse(st.lastCountTime) : null;
+  return { start, end, total: start && end ? end - start : 0, active: st.activeMs || 0 };
 }
 function fmtDuration(ms) {
   if (!ms || ms < 0) return '—';
@@ -1351,6 +1550,11 @@ function renderSetupLabels() {
   const saved = loadSaved();
   renderSetupActions(saved);
   if (saved) renderResumeBanner(saved);
+  else g('resumeBanner').style.display = 'none';
+  const n = allSessions().length;
+  g('btnHistory').textContent = u.history + (n ? ` (${n})` : '');
+  g('btnKeys').textContent = u.keys;
+  g('offlineNote').textContent = u.offlineReady;
 }
 
 function fillForm(st) {
@@ -1452,13 +1656,7 @@ function renderResumeBanner(saved) {
 async function startNewSession() {
   const f = readForm();
   if (!validateForm(f)) return;
-  const saved = loadSaved();
-  if (saved && getCountFromSaved(saved) > 0) {
-    const s = saved.state;
-    const info = `${displayName(s)} · ${getCountFromSaved(saved)}/${parseInt(s.goal) || GOAL}`;
-    if (!(await askConfirm(UI[lang].confirmNewSession.replace('{info}', info), UI[lang].discardYes))) return;
-  }
-  clearSaved();
+  if (!(await archiveCurrent())) return;
   state = newState(f);
   saveState();
   savePrefs();
@@ -1495,7 +1693,7 @@ function openEditParticipant() {
   if (hasCounts) {
     g('setupActions').innerHTML = `
       <button class="btn-resume" onclick="applyEditParticipant()">${lang==='es'?'Actualizar y volver':'Update and go back'}</button>
-      <button class="btn-new" onclick="confirmFullReset()">${UI[lang].newSession}</button>`;
+      <button class="btn-new" onclick="newParticipant()">${UI[lang].newSession}</button>`;
   }
 }
 
@@ -1509,15 +1707,15 @@ function applyEditParticipant() {
   launchCounter();
 }
 
-async function confirmFullReset() {
-  if (await askConfirm(UI[lang].confirmReset)) {
-    clearSaved();
-    state = newState(loadPrefs());   // conserva observador, tinción y meta habituales
-    fillForm(state);
-    setGoalLocked(false);
-    renderSetupLabels();
-    showToast(UI[lang].notifReset);
-  }
+// Guarda la sesión actual en la lista y deja el formulario listo para el siguiente
+async function newParticipant() {
+  if (!(await archiveCurrent())) return;
+  clearSaved();
+  state = newState(loadPrefs());   // conserva observador, tinción y meta habituales
+  fillForm(state);
+  setGoalLocked(false);
+  renderSetupLabels();
+  showScreen('scSetup');
 }
 
 // ═══════════════════════════════════════
@@ -1763,7 +1961,7 @@ function undoLast() {
 
 async function confirmReset() {
   if (await askConfirm(UI[lang].confirmReset)) {
-    state = newState(state);   // borra conteos y tiempos; conserva participante, meta y laminillas
+    state = newState(state);   // mismo id; borra conteos y tiempos; conserva participante, meta y laminillas
     renderCounter();
     updateProgress();
     saveState();
@@ -2047,6 +2245,7 @@ function openDone() {
   g('lbl-doneExport').textContent   = u.doneExport;
   g('lbl-doneReport').textContent   = u.doneReport;
   g('lbl-doneContinue').textContent = u.doneContinue;
+  g('lbl-doneNext').textContent     = u.doneNext;
   g('doneModal').classList.add('open');
 }
 function closeDone() { g('doneModal').classList.remove('open'); }
@@ -2124,6 +2323,7 @@ function openExportModal() {
   g('exportDescCSV').textContent     = u.exportDescCSV;
   g('exportDescXLSX').textContent    = u.exportDescXLSX;
   g('exportCancelBtn').textContent   = u.exportCancel;
+  g('exportDescPDF').textContent     = u.exportDescPDF;
   g('exportModal').classList.add('open');
 }
 
@@ -2134,6 +2334,7 @@ function closeExportModal() {
 function doExport(format) {
   closeExportModal();
   if (format === 'xlsx') exportXLSX();
+  else if (format === 'pdf') exportPDF();
   else exportCSV();
 }
 
@@ -2215,7 +2416,282 @@ function exportXLSX() {
 g('exportModal').addEventListener('click', e => { if(e.target===g('exportModal')) closeExportModal(); });
 
 // ═══════════════════════════════════════
-// SESSION IMPORT (CSV / XLSX)
+// PARTICIPANTES GUARDADOS
+// ═══════════════════════════════════════
+function openHistory() {
+  g('histSearch').value = '';
+  renderHistory();
+  showScreen('scHistory');
+}
+function closeHistory() {
+  // si se estaba editando la sesión actual, el formulario sigue como estaba
+  const n = allSessions().length;
+  g('btnHistory').textContent = UI[lang].history + (n ? ` (${n})` : '');
+  showScreen('scSetup');
+}
+
+// Con código ciego, el ID no se muestra ni se puede buscar aquí
+function filteredSessions() {
+  const q = norm(g('histSearch').value.trim());
+  return allSessions().filter(st => !q || norm([displayName(st), st.sampleNumber, st.observer].join(' ')).includes(q));
+}
+
+function renderHistory() {
+  const u = UI[lang];
+  const all = allSessions(), list = filteredSessions();
+  g('histTitle').textContent = u.history;
+  g('histBack').textContent = u.back;
+  g('histNote').textContent = u.histNote;
+  g('histSearch').placeholder = u.histSearch;
+  g('histSearch').setAttribute('aria-label', u.histSearch);
+  g('histSearch').style.display = all.length > 3 || g('histSearch').value ? '' : 'none';
+  g('histXlsx').textContent = u.tableXlsx.replace('{n}', list.length);
+  g('histCsv').textContent = u.tableCsv.replace('{n}', list.length);
+  g('histBackup').textContent = u.backup;
+  g('histRestore').textContent = u.restore;
+  g('histXlsx').disabled = g('histCsv').disabled = !list.length;
+  g('histBackup').disabled = !all.length;
+  if (!list.length) {
+    g('histList').innerHTML = `<p class="hist-empty" style="white-space:pre-line">${esc(all.length ? u.histNone : u.histEmpty)}</p>`;
+    return;
+  }
+  g('histList').innerHTML = list.map(st => {
+    const total = getTotal(st), goal = getGoal(st), cur = st === state;
+    const sub = [
+      st.sampleNumber && `${u.sample} ${st.sampleNumber}`, st.observer,
+      fmtTime(st.lastCountTime || st.startTime),
+    ].filter(x => x && x !== '—').map(esc).join(' · ');
+    const status = total >= goal ? `<span class="hist-done">${u.histDone} ✓</span>` : `${Math.floor(total/goal*100)}%`;
+    return `<div class="hist-row${cur ? ' current' : ''}">
+      <button class="hist-open" onclick="openSession('${st.id}')" aria-label="${esc(u.histOpen + ' ' + displayName(st))}">
+        <span class="hist-name">${esc(displayName(st))}${cur ? ` · ${u.histCurrent}` : ''}</span>
+        <span class="hist-sub">${total}/${goal} · ${status}${sub ? '<br>' + sub : ''}</span>
+      </button>
+      <button class="hist-del" onclick="deleteSession('${st.id}')" aria-label="${esc(u.histDel + ' ' + displayName(st))}">×</button>
+    </div>`;
+  }).join('');
+}
+
+async function openSession(id) {
+  if (id !== state.id) {
+    const target = libGet(id);
+    if (!target) return;
+    if (!(await archiveCurrent())) return;
+    state = target;
+    if (saveState()) libDel(id);   // pasa a ser la actual; solo se quita de la lista si se guardó
+  }
+  fillForm(state);
+  setGoalLocked(false);
+  launchCounter();
+}
+
+async function deleteSession(id) {
+  const u = UI[lang];
+  const st = id === state.id ? state : libGet(id);
+  if (!st) return;
+  const info = `${displayName(st)} (${getTotal(st)}/${getGoal(st)})`;
+  if (!(await askConfirm(u.histDelAsk.replace('{info}', () => info), u.histDelYes))) return;
+  libDel(id);
+  if (id === state.id) {
+    clearSaved();
+    state = newState(loadPrefs());
+    fillForm(state);
+    setGoalLocked(false);
+    renderSetupLabels();
+  }
+  renderHistory();
+  showToast(u.notifDeleted);
+}
+
+// ── Tabla: una fila por sesión, con nombres de columna fijos para SPSS / R ──
+const TABLE_COLS = [
+  ['participante',  'ID del participante', 'Participant ID', st => st.participantId],
+  ['muestra',       'Número de muestra', 'Sample number', st => st.sampleNumber],
+  ['codigo_ciego',  'Código ciego', 'Blind code', st => st.blindCode],
+  ['observador',    'Quien contó', 'Observer', st => st.observer],
+  ['tincion',       'Tinción', 'Stain', st => st.stain],
+  ['inicio',        'Hora de la primera célula', 'Time of the first cell', st => fmtLocal(st.startTime)],
+  ['fin',           'Hora de la última célula', 'Time of the last cell', st => fmtLocal(st.lastCountTime)],
+  ['duracion_min',  'Minutos de la primera a la última célula', 'Minutes from first to last cell', st => minutes(sessionTimes(st).total)],
+  ['activo_min',    'Minutos contando, sin pausas de más de 5 min', 'Minutes counting, excluding pauses over 5 min', st => minutes(st.activeMs)],
+  ['meta',          'Meta de células', 'Cell goal', st => getGoal(st)],
+  ['laminillas',    'Número de laminillas', 'Number of slides', st => st.slides],
+  ['completa',      '1 = llegó a la meta, 0 = no', '1 = goal reached, 0 = not', st => getTotal(st) >= getGoal(st) ? 1 : 0],
+  ['total',         'Total de células contadas', 'Total cells counted', st => getTotal(st)],
+  ...[['diferenciada','n_diferenciadas'],['basal','n_basales'],['micronucleo','n_celulas_mn'],['nbud','n_nbud'],['binucleada','n_binucleadas'],
+      ['cromatina','n_cromatina'],['cariorrexis','n_cariorrexis'],['picnosis','n_picnosis'],['cariolisis','n_cariolisis']]
+    .map(([k, col]) => { const d = CELL_DEFS.find(x => x.key === k); return [col, 'Células: ' + d.labelEs, 'Cells: ' + d.labelEn, st => st.cells[k]]; }),
+  ['mn_extra',      'MN adicionales en células con más de uno', 'Additional MN in cells with more than one', st => st.mnExtra || 0],
+  ['mn_totales',    'Células con MN + MN extra', 'MN cells + extra MN', st => metrics(st).totalMN],
+  ['base_frec',     'Denominador: diferenciadas + MN + NBUD + binucleadas', 'Denominator: differentiated + MN + NBUD + binucleated', st => freqBase(st)],
+  ['mncf_1000',     'Células con MN por 1000 (base_frec)', 'MN cells per 1000 (base_frec)', st => tableNum(metrics(st).mncf)],
+  ['mnf_1000',      'MN totales por 1000 (base_frec)', 'Total MN per 1000 (base_frec)', st => tableNum(metrics(st).mnf)],
+  ['nbud_1000',     'NBUD por 1000 (base_frec)', 'NBUD per 1000 (base_frec)', st => tableNum(metrics(st).nF)],
+  ['muerte_celular','Cromatina condensada + cariorrexis + picnosis + cariolisis', 'Condensed chromatin + karyorrhexis + pyknosis + karyolysis', st => metrics(st).death],
+  ['notas',         'Notas', 'Notes', st => st.notes],
+];
+function tableNum(v) { return v === 'N/A' ? '' : Number(v); }   // vacío = dato faltante
+
+function exportTable(format) {
+  const list = filteredSessions();
+  if (!list.length) return;
+  const es = lang === 'es';
+  const head = TABLE_COLS.map(c => c[0]);
+  const rows = list.map(st => TABLE_COLS.map(c => c[3](st)));
+  const name = `BMCyt_participantes_${fmtLocal(new Date()).replace(' ', '_').replace(':', '-')}`;
+  if (format === 'csv' || typeof XLSX === 'undefined') {
+    if (format !== 'csv') showToast(es ? 'SheetJS no disponible, usando CSV' : 'SheetJS unavailable, using CSV', 'error');
+    saveFile(name + '.csv', '\uFEFF' + [head, ...rows].map(r => r.map(csvField).join(',')).join('\n') + '\n');
+    return;
+  }
+  const slideRows = [];
+  list.forEach(st => st.slideCells.forEach((sc, i) => slideRows.push([
+    st.participantId, st.sampleNumber, st.blindCode, st.observer, i + 1,
+    Object.values(sc).reduce((t, v) => t + v, 0), ...CHIP_KEYS.map(k => sc[k]), st.slideMnExtra[i] || 0])));
+  const cellCols = CHIP_KEYS.map(k => TABLE_COLS.find(c => c[1] === 'Células: ' + CELL_DEFS.find(d => d.key === k).labelEs)[0]);
+  const wb = XLSX.utils.book_new();
+  const add = (title, data, widths) => {
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    ws['!cols'] = widths || data[0].map(h => ({wch: Math.max(9, String(h).length + 2)}));
+    XLSX.utils.book_append_sheet(wb, ws, title);
+  };
+  add(es ? 'Participantes' : 'Participants', [head, ...rows]);
+  add(es ? 'Laminillas' : 'Slides', [['participante','muestra','codigo_ciego','observador','laminilla','total', ...cellCols, 'mn_extra'], ...slideRows]);
+  add('Variables', [['columna', es ? 'significado' : 'meaning'], ...TABLE_COLS.map(c => [c[0], es ? c[1] : c[2]])], [{wch:18},{wch:64}]);
+  const buf = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+  saveFile(name + '.xlsx', new Blob([buf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+}
+
+// ── Respaldo de todas las sesiones ──
+function exportBackup() {
+  const data = {app: 'bmcyt', version: 1, exported: new Date().toISOString(), sessions: allSessions()};
+  saveFile(`BMCyt_respaldo_${fmtLocal(new Date()).replace(' ', '_').replace(':', '-')}.json`, JSON.stringify(data));
+}
+function restoreBackup(text) {
+  const u = UI[lang];
+  let data = null;
+  try { data = JSON.parse(text); } catch(e) {}
+  if (!data || data.app !== 'bmcyt' || !Array.isArray(data.sessions)) { showToast(u.restoreBad, 'error'); return; }
+  const last = st => Date.parse(st.lastCountTime || st.startTime || 0) || 0;
+  let added = 0, kept = 0, full = false;
+  for (const raw of data.sessions) {
+    if (!raw || typeof raw !== 'object') continue;
+    let st; try { st = cleanState(raw); } catch(e) { continue; }
+    if (!getTotal(st)) continue;
+    const here = st.id === state.id ? (getTotal() > 0 ? state : null) : libGet(st.id);
+    if (here && last(here) >= last(st)) { kept++; continue; }   // gana la más reciente
+    if (st.id === state.id) { const old = state; state = st; if (!saveState()) { state = old; full = true; break; } fillForm(state); added++; }
+    else if (libPut(st)) added++;
+    else { full = true; break; }
+  }
+  setGoalLocked(false);
+  renderSetupLabels();
+  openHistory();
+  showToast(full ? u.restoreFull.replace('{n}', added) : u.notifRestored.replace('{n}', added).replace('{k}', kept), full ? 'error' : 'success');
+}
+
+// ── Reporte en PDF (tamaño carta) ──
+let _pdfLib = null;
+function loadPdfLib() {
+  if (window.jspdf) return Promise.resolve();
+  return _pdfLib = _pdfLib || new Promise((res, rej) => {
+    const el = document.createElement('script');
+    el.src = 'lib/jspdf.umd.min.js';
+    el.onload = res;
+    el.onerror = () => { _pdfLib = null; el.remove(); rej(new Error('jspdf')); };
+    document.head.appendChild(el);
+  });
+}
+// Las fuentes estándar de PDF solo cubren Latin-1
+function pdfText(v) { return String(v == null ? '' : v).replace(/[—–−]/g, '-').replace(/[\u2000-\u200A\u202F]/g, ' ')
+  .replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, '...').replace(/[^\n\x20-\x7E\xA0-\xFF]/g, '?'); }
+
+function buildPDF() {
+  const u = UI[lang], es = lang === 'es', m = metrics(), n = nSlides();
+  const doc = new window.jspdf.jsPDF({unit: 'mm', format: 'letter'});
+  const L = 18, R = 198, BOTTOM = 262;
+  let y = 16;
+  const room = h => { if (y + h > BOTTOM) { doc.addPage(); y = 16; } };
+  const text = (t, x, opt = {}) => {
+    doc.setFont('helvetica', opt.bold ? 'bold' : 'normal'); doc.setFontSize(opt.size || 10);
+    doc.setTextColor(opt.gray ? 95 : 20);
+    doc.text(pdfText(t), x, opt.y || y, {align: opt.align || 'left'});
+  };
+  const wrap = (t, x, w, opt = {}) => {
+    const size = opt.size || 10, lh = size * 0.45;
+    doc.setFont('helvetica', opt.bold ? 'bold' : 'normal'); doc.setFontSize(size);
+    doc.splitTextToSize(pdfText(t), w).forEach(line => { room(lh); text(line, x, opt); y += lh; });
+  };
+  const line = (yy, g = 200) => { doc.setDrawColor(g); doc.setLineWidth(0.2); doc.line(L, yy, R, yy); };
+  const heading = t => { room(16); y += 2.5; text(t, L, {bold: true, size: 12}); y += 2.5; line(y, 120); y += 5.5; };
+
+  text(es ? 'Reporte BMCyt' : 'BMCyt report', L, {bold: true, size: 18});
+  text(fmtLocal(new Date()), R, {align: 'right', gray: true}); y += 6;
+  text(es ? 'Ensayo de micronúcleos en células bucales - protocolo HUMNxl' : 'Buccal micronucleus cytome assay - HUMNxl protocol', L, {gray: true});
+  y += 4;
+
+  heading(u.sessionData);
+  sessionMetaRows().forEach(([k, v]) => {
+    room(5); text(String(k).replace(' *', ''), L, {gray: true});
+    wrap(v || '-', L + 48, R - L - 48);
+    y += 1;
+  });
+
+  heading(es ? 'Resultados' : 'Results');
+  [
+    [es ? 'Células contadas' : 'Cells counted', `${m.total} / ${getGoal()}`],
+    [es ? 'Células con MN por 1000 (MNCF)' : 'MN cells per 1000 (MNCF)', m.mncf],
+    [es ? 'MN totales por 1000 (MNF)' : 'Total MN per 1000 (MNF)', m.mnf],
+    [es ? 'NBUD por 1000' : 'NBUD per 1000', m.nF],
+    [es ? 'Células con MN / MN extra / MN totales' : 'MN cells / extra MN / total MN', `${m.mnCells} / ${m.mnExtra} / ${m.totalMN}`],
+    [es ? 'Células con muerte celular' : 'Cell death', m.death],
+  ].forEach(([k, v]) => { room(5.5); text(k, L); text(v, L + 100, {bold: true, align: 'right'}); y += 5.5; });
+
+  heading(es ? 'Conteo por tipo de célula' : 'Count by cell type');
+  const cols = [u.thCount, ...(n > 1 ? state.slideCells.map((_, i) => slideLbl(i)) : []), '%', '/1000'];
+  const x0 = L + 92, step = (R - x0) / cols.length, cx = i => x0 + step * (i + 1);
+  text(u.thType, L, {bold: true}); text(u.thCat, L + 50, {bold: true});
+  cols.forEach((c, i) => text(c, cx(i), {bold: true, align: 'right'}));
+  y += 2; line(y); y += 5;
+  const row = (a, b, nums, bold) => {
+    room(6); text(a, L, {bold}); text(b, L + 50, {bold, gray: true});
+    nums.forEach((v, i) => text(v, cx(i), {bold, align: 'right'}));
+    y += 2; line(y, 225); y += 4.3;
+  };
+  CELL_DEFS.forEach(d => {
+    const c = state.cells[d.key], f = k => m.total ? (c / m.total * k).toFixed(2) : '0.00';
+    row(es ? d.labelEs : d.labelEn, es ? d.catEs : d.catEn,
+      [c, ...(n > 1 ? state.slideCells.map(sc => sc[d.key]) : []), f(100), f(1000)]);
+  });
+  row('Total', '', [m.total, ...(n > 1 ? state.slideCells.map((_, i) => slideTotal(i)) : []), '', ''], true);
+
+  y += 2;
+  wrap(u.denomNote.replace(/<[^>]+>/g, '').replace('{base}', m.base).replace('{total}', m.total), L, R - L, {size: 9, gray: true});
+  y += 1.5;
+  wrap(u.activeNote.replace(/^\* /, u.tActive.replace(' *', '') + ': '), L, R - L, {size: 9, gray: true});
+  y += 1.5;
+  wrap('Bolognesi et al. 2013 · Thomas et al. 2009', L, R - L, {size: 9, gray: true});
+
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i);
+    text(`BMCyt Counter · ${displayName()}`, L, {size: 8, gray: true, y: 271});
+    text(`${i} / ${pages}`, R, {size: 8, gray: true, align: 'right', y: 271});
+  }
+  return doc;
+}
+
+async function exportPDF() {
+  try {
+    await loadPdfLib();
+    const pid = displayName().replace(/[^a-zA-Z0-9_-]/g, '_');
+    const ds = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 16);
+    saveFile(`BMCyt_${pid}_${ds}.pdf`, buildPDF().output('blob'));
+  } catch(e) { showToast(UI[lang].pdfFail, 'error'); }
+}
+
+// ═══════════════════════════════════════
+// SESSION IMPORT (CSV / XLSX / RESPALDO JSON)
 // ═══════════════════════════════════════
 function openImportFile() {
   g('importFileInput').value = '';
@@ -2244,6 +2720,10 @@ function handleImportFile(e) {
       catch(_) { showToast(UI[lang].importInvalid,'error'); }
     };
     reader.readAsText(file,'utf-8');
+  } else if (name.endsWith('.json')) {
+    const reader = new FileReader();
+    reader.onload = ev => restoreBackup(ev.target.result);
+    reader.readAsText(file,'utf-8');
   } else {
     showToast(UI[lang].importInvalid,'error');
   }
@@ -2256,9 +2736,10 @@ function emptyImport() {
   return imp;
 }
 
-function applyImportedSession(imp) {
+async function applyImportedSession(imp) {
   const hasData = CELL_DEFS.some(d => (imp.cells[d.key]||0) > 0);
   if (!hasData) { showToast(UI[lang].importInvalid,'error'); return; }
+  if (!(await archiveCurrent())) return;
   if (imp.lang === 'es' || imp.lang === 'en') lang = imp.lang;
   let goal = parseInt(imp.goal) || GOAL;
   let slides = Math.min(MAX_SLIDES, Math.max(1, parseInt(imp.slides) || 1));
@@ -2284,15 +2765,21 @@ function applyImportedSession(imp) {
   state.activeMs = imp.activeMs || 0;
   const next = firstIncompleteSlide();
   state.curSlide = next >= 0 ? next : slides - 1;
+  // Si esa misma sesión ya está en la lista se abre esa, para no duplicar filas en la tabla
+  const sign = st => JSON.stringify([st.participantId, st.sampleNumber, st.blindCode, st.observer,
+    fmtLocal(st.startTime), fmtLocal(st.lastCountTime), st.mnExtra, CHIP_KEYS.map(k => st.cells[k])]);
+  const twin = libIds().map(libGet).find(st => st && sign(st) === sign(state));
+  if (twin) state = twin;
   fillForm(state);
   setGoalLocked(false);
-  saveState();
+  if (saveState() && twin) libDel(twin.id);
   showToast(UI[lang].importSuccess,'success');
   setTimeout(() => launchCounter(), 500);
 }
 
 function parseImportedCSV(text) {
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
+  if (lines[0].startsWith('participante,')) { showToast(UI[lang].importIsTable, 'error'); return; }
   const imp = emptyImport();
   const meta = {};
   let slideIdx = [];   // [ [índice de columna, n° de laminilla], ... ]
@@ -2342,6 +2829,7 @@ function parseImportedXLSX(buffer) {
   const wb   = XLSX.read(buffer, {type:'array'});
   const ws   = wb.Sheets[wb.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+  if (rows[0] && rows[0][0] === 'participante') { showToast(UI[lang].importIsTable, 'error'); return; }
   const imp = emptyImport();
   const metaKey = {};
   Object.entries(XL_META).forEach(([k, lbls]) => lbls.forEach(l => metaKey[l] = k));
@@ -2381,41 +2869,146 @@ function parseImportedXLSX(buffer) {
 // KEYBOARD SHORTCUTS (desktop / BT keyboards)
 // ═══════════════════════════════════════
 
-// Teclado español 
-const KEY_MAP_ES = {' ':'diferenciada','a':'basal','s':'micronucleo','d':'nbud',
-                    'f':'binucleada','j':'cromatina','k':'cariorrexis','l':'picnosis','ñ':'cariolisis'};
+// Cada acción tiene dos teclas: la principal y otra para teclado numérico o pedal.
+const KEY_ACTIONS = [...CHIP_KEYS, '__mnExtra', '__undo', '__nextSlide'];
+const KEY_DEFAULTS = {
+  diferenciada:[' ','numpad0'], basal:['a','numpad1'], micronucleo:['s','numpad2'], nbud:['d','numpad3'],
+  binucleada:['f','numpad4'], cromatina:['j','numpad5'], cariorrexis:['k','numpad6'], picnosis:['l','numpad7'],
+  cariolisis:['ñ','numpad8'], __mnExtra:['q','numpadadd'], __undo:['z','numpaddecimal'], __nextSlide:[null,'numpadenter'],
+};
+// Cambios del usuario: {acción: {0: tecla|null, 1: tecla|null}}. Lo que no está aquí usa el valor de fábrica.
+let keyCustom = loadKeys();
+function loadKeys() {
+  const out = {};
+  try {
+    const raw = JSON.parse(localStorage.getItem('bmcyt_keys')) || {};
+    KEY_ACTIONS.forEach(a => [0, 1].forEach(i => {
+      const v = raw[a] && raw[a][i];
+      if (v === null || (typeof v === 'string' && v && v.length < 32)) (out[a] = out[a] || {})[i] = v;
+    }));
+  } catch(e) {}
+  return out;
+}
+function saveKeys() { try { localStorage.setItem('bmcyt_keys', JSON.stringify(keyCustom)); } catch(e){} }
 
-// Teclado inglés 
-const KEY_MAP_EN = {' ':'diferenciada','a':'basal','s':'micronucleo','d':'nbud',
-                    'f':'binucleada','j':'cromatina','k':'cariorrexis','l':'picnosis',';':'cariolisis'};
-
-// Alias activo según el idioma seleccionado (lang se define en init())
-const KEY_MAP = KEY_MAP_ES; // fallback; el listener usa activeKeyMap() en tiempo real
-
-const activeKeyMap = () => lang === 'en' ? KEY_MAP_EN : KEY_MAP_ES;
-
-// Letra que se muestra en cada tarjeta, según el teclado del idioma activo
-function keyLabel(cellKey) {
-  if (cellKey === '__mnExtra') return 'Q';
-  const entry = Object.entries(activeKeyMap()).find(([, v]) => v === cellKey);
-  if (!entry) return '?';
-  return entry[0] === ' ' ? 'SPACE' : entry[0].toUpperCase();
+// Teclas vigentes. Una tecla elegida por el usuario le gana a la de fábrica de otra acción.
+function keyBindings() {
+  const taken = new Set();
+  Object.values(keyCustom).forEach(c => [0, 1].forEach(i => c[i] && taken.add(c[i])));
+  const out = {};
+  KEY_ACTIONS.forEach(a => out[a] = [0, 1].map(i => {
+    const c = keyCustom[a] && keyCustom[a][i];
+    if (c !== undefined) return c;
+    const d = a === 'cariolisis' && i === 0 && lang === 'en' ? ';' : KEY_DEFAULTS[a][i];
+    return d && !taken.has(d) ? d : null;
+  }));
+  return out;
+}
+// Identifica la tecla. El teclado numérico se distingue de la fila de números, con o sin Bloq Num.
+function keyToken(e) {
+  if (/^Numpad/.test(e.code || '')) return e.code.toLowerCase();
+  const k = e.key;
+  if (!k || ['Unidentified','Dead','Process','Shift','Control','Alt','AltGraph','Meta','CapsLock','NumLock','Tab','Escape'].includes(k)) return null;
+  return k.toLowerCase();
+}
+function keyAction(token) {
+  if (!token) return null;
+  const b = keyBindings();
+  return KEY_ACTIONS.find(a => b[a].includes(token)) || null;
+}
+function prettyKey(t) {
+  if (!t) return '';
+  if (t.startsWith('numpad')) {
+    const r = t.slice(6);
+    return 'Num ' + ({add:'+', subtract:'−', multiply:'×', divide:'÷', decimal:'.', enter:'↵'}[r] || r.toUpperCase());
+  }
+  return {' ':'SPACE', arrowup:'↑', arrowdown:'↓', arrowleft:'←', arrowright:'→', enter:'↵', pageup:'PgUp', pagedown:'PgDn'}[t] || t.toUpperCase();
+}
+// Letra que se muestra en cada tarjeta
+function keyLabel(action) {
+  const [main, alt] = keyBindings()[action];
+  return prettyKey(main || alt) || '—';
+}
+function actionName(a) {
+  const u = UI[lang];
+  if (a === '__mnExtra') return 'MN extra';
+  if (a === '__undo') return u.keyUndo;
+  if (a === '__nextSlide') return u.keyNext;
+  const d = CELL_DEFS.find(x => x.key === a);
+  return lang === 'es' ? d.labelEs : d.labelEn;
+}
+function runAction(a) {
+  if (a === '__mnExtra') addMNExtra();
+  else if (a === '__undo') undoLast();
+  else if (a === '__nextSlide') setSlide((state.curSlide + 1) % nSlides());
+  else addCell(a);
 }
 
+let _keyHandled = false;
 document.addEventListener('keydown', e => {
+  _keyHandled = false;
   if (!g('scCounter').classList.contains('active')) return;
-  if (e.target===g('voiceInput')) return;
+  // con una ventana abierta el conteo no se ve, así que las teclas no cuentan
+  if (document.querySelector('.modal-overlay.open, .report-overlay.open')) return;
   if (['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) return;
   if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z'){ e.preventDefault(); undoLast(); return; }
   if (e.ctrlKey||e.metaKey||e.altKey) return;
-  const k = e.key.toLowerCase();
-  // preventDefault evita que la barra espaciadora "pulse" el último botón tocado
-  if (activeKeyMap()[k]){ e.preventDefault(); addCell(activeKeyMap()[k]); return; }
-  if (k==='q'){ e.preventDefault(); addMNExtra(); return; }
-  if (k==='z'){ e.preventDefault(); undoLast(); return; }
-  // 1–4: cambiar de laminilla
-  if (/^[1-9]$/.test(k) && +k <= nSlides()) { e.preventDefault(); setSlide(+k - 1); }
+  const action = keyAction(keyToken(e));
+  const slide = !action && !/^Numpad/.test(e.code) && /^[1-9]$/.test(e.key) && +e.key <= nSlides();
+  if (!action && !slide) return;
+  // evita que la barra espaciadora o Enter "pulsen" el último botón tocado
+  e.preventDefault();
+  _keyHandled = true;
+  if (e.repeat) return;   // mantener la tecla o el pedal cuenta una sola vez
+  if (action) runAction(action);
+  else setSlide(+e.key - 1);
 });
+document.addEventListener('keyup', e => { if (_keyHandled) e.preventDefault(); _keyHandled = false; });
+
+// ── Ventana para cambiar teclas ──
+let _keyWait = null;   // [acción, posición] que espera una tecla
+function openKeys() { _keyWait = null; renderKeys(); g('keysModal').classList.add('open'); }
+function closeKeys() { _keyWait = null; g('keysModal').classList.remove('open'); }
+function renderKeys() {
+  const u = UI[lang], b = keyBindings();
+  g('keysTitle').textContent = u.keys;
+  g('keysHint').textContent = u.keysHint;
+  g('keysReset').textContent = u.keysReset;
+  g('keysClose').textContent = u.close;
+  g('keysGrid').innerHTML = `<span></span><span class="kh">${u.keysMain}</span><span class="kh">${u.keysAlt}</span>` +
+    KEY_ACTIONS.map(a => `<span class="keys-name">${actionName(a)}</span>` + [0, 1].map(i => {
+      const wait = _keyWait && _keyWait[0] === a && _keyWait[1] === i;
+      const lbl = wait ? u.keysWait : prettyKey(b[a][i]) || '—';
+      return `<button class="key-btn${wait ? ' wait' : b[a][i] ? '' : ' empty'}" id="key-${a}-${i}" onclick="waitKey('${a}',${i})"
+        aria-label="${esc(actionName(a) + ', ' + (i ? u.keysAlt : u.keysMain) + ': ' + lbl)}">${esc(lbl)}</button>`;
+    }).join('')).join('');
+}
+function waitKey(a, i) { _keyWait = [a, i]; renderKeys(); g(`key-${a}-${i}`).focus(); }
+function setKey(action, slot, token) {
+  const before = token ? keyAction(token) : null;
+  if (token) KEY_ACTIONS.forEach(a => [0, 1].forEach(i => { if (keyCustom[a] && keyCustom[a][i] === token) keyCustom[a][i] = null; }));
+  (keyCustom[action] = keyCustom[action] || {})[slot] = token;
+  saveKeys();
+  if (before && before !== action) showToast(UI[lang].keysMoved
+    .replace('{k}', () => prettyKey(token)).replace('{a}', actionName(action)).replace('{b}', actionName(before)));
+}
+function resetKeys() { keyCustom = {}; _keyWait = null; saveKeys(); renderKeys(); }
+document.addEventListener('keydown', e => {
+  if (!g('keysModal').classList.contains('open')) return;
+  if (!_keyWait) { if (e.key === 'Escape') closeKeys(); return; }
+  e.preventDefault(); e.stopPropagation();
+  const [a, i] = _keyWait;
+  if (e.key !== 'Escape') {
+    const token = keyToken(e);
+    if (!token || e.repeat) return;
+    setKey(a, i, token === 'delete' || token === 'backspace' ? null : token);
+  }
+  _keyWait = null;
+  _keyHandled = true;
+  renderKeys();
+  g(`key-${a}-${i}`).focus();
+}, true);
+g('keysModal').addEventListener('click', e => { if (e.target === g('keysModal')) closeKeys(); });
 
 // ═══════════════════════════════════════
 // INIT
@@ -2426,13 +3019,25 @@ function init() {
     lang = saved.lang || 'es';
     g('btnES').className = 'lang-btn' + (lang==='es'?' active':'');
     g('btnEN').className = 'lang-btn' + (lang==='en'?' active':'');
-    if (saved.state) fillForm(normalizeState(saved.state));
+    // cargarla ya evita que un guardado posterior (p. ej. cambiar idioma) la reemplace por una vacía
+    if (saved.state) { state = normalizeState(saved.state); fillForm(state); }
     renderResumeBanner(saved);
   } else {
     fillForm(newState(loadPrefs()));
   }
   ['inpGoal','inpSlides'].forEach(id => g(id).addEventListener('input', updateGoalHint));
+  g('histSearch').addEventListener('input', renderHistory);
   renderSetupLabels();
+  initOffline();
+}
+
+// Sin conexión: solo donde el navegador permite service workers (no dentro de un artefacto)
+function initOffline() {
+  try {
+    if (!/^https?:$/.test(location.protocol) || !navigator.serviceWorker) return;
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.ready.then(() => g('offlineNote').style.display = 'block').catch(() => {});
+  } catch(e) {}
 }
 
 init();
